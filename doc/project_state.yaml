@@ -1,0 +1,806 @@
+# AKZ-DOC:BEGIN
+# ------------------------------------------------------------------------------
+# Archivo: doc/project_state.yaml
+# Modulo principal: doc
+# Rol del fichero: Archivo de configuracion o plantilla operativa del proyecto. Centraliza valores de referencia para project state.
+# Version: prebeta 0.1.0
+# Responsable: Jorge Pintado Vega
+# Ultima modificacion: 2026-04-13
+#
+# Referencias directas:
+# - doc/internal/00_mapa_general_codigo.md
+#
+# Puntos de entrada / bloques principales:
+# - Definiciones principales del archivo
+# ------------------------------------------------------------------------------
+# AKZ-DOC:END
+{
+    "project": {
+        "name": "Al-Kazires-App",
+        "start_date": "2026-03-04",
+        "owners": "Jorge + Codex"
+    },
+    "reference_doc": "doc/referencias/documentacion_proceso_desarrollo_software_profesional.md",
+    "coordination": {
+        "channel": "este chat",
+        "cadence": "diaria, en cada conversación"
+    },
+    "status_note": "fase 1 cerrada + fase 2 en revision de cierre + fases 3, 4, 5 y 6 en curso (auth base desplegado y validado en produccion; segunda pasada de seguridad del auth aplicada; reset pendiente de validacion E2E final; dbmate preparado en local; antes del cierre hay que rotar la password MySQL temporal, desactivar Remote MySQL y retirar el logging SMTP temporal)",
+    "links": {
+        "vision": "doc/v1/01_descubrimiento/fase_1_vision_inicial.md",
+        "risks": "doc/v1/01_descubrimiento/fase_1_registro_riesgos_inicial.md",
+        "requirements": "doc/v1/02_requisitos/fase_2_requisitos_v1.md",
+        "attendance_model": "doc/v1/02_requisitos/fase_2_modelo_asistencia.md",
+        "merch_model": "doc/v1/02_requisitos/fase_2_modelo_merch.md",
+        "erd_model": "doc/v1/02_requisitos/fase_2_modelo_datos_erd.md",
+        "rbac_matrix": "doc/v1/02_requisitos/fase_2_matriz_rbac.md",
+        "coins_table": "doc/v1/02_requisitos/fase_2_tabla_coins_v1.md",
+        "sla_model": "doc/v1/02_requisitos/fase_2_modelo_sla_alertas.md",
+        "attendance_validation": "doc/v1/02_requisitos/fase_2_validacion_modelo_asistencia.md",
+        "traceability_matrix": "doc/v1/02_requisitos/fase_2_matriz_trazabilidad_v1.md",
+        "architecture_v1": "doc/v1/03_diseno/fase_3_arquitectura_v1.md",
+        "actor_uc_matrix": "doc/v1/03_diseno/fase_3_matriz_actor_uc.md",
+        "use_cases_detailed": "doc/v1/03_diseno/fase_3_casos_uso_detallados.md",
+        "auth_design": "doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md",
+        "wireframes_v1": "doc/v1/03_diseno/ux/fase_3_wireframes_v1.md",
+        "brand_ui_v1": "doc/v1/03_diseno/ux/fase_3_guia_marca_ui_v1.md",
+        "backlog_v1": "doc/v1/04_planificacion/backlog_v1_rf01_rf30.md",
+        "sprint_plan_v1": "doc/v1/04_planificacion/plan_sprints_v1.md",
+        "visual": "doc/generated/TODO_fases_proyecto_visual.html",
+        "security_report": "doc/security/security_best_practices_report.md",
+        "current_handoff": "doc/internal/05_handoff_2026-03-19.md"
+    },
+    "phases": [
+        {
+            "id": 0,
+            "name": "Arranque inicial",
+            "status": "COMPLETADO",
+            "start": "2026-03-04",
+            "end": "2026-03-04",
+            "owner": "Jorge + Codex",
+            "gate": "COMPLETADO",
+            "tasks": [
+                {
+                    "text": "Definir nombre, objetivo y alcance inicial del proyecto.",
+                    "done": true
+                },
+                {
+                    "text": "Confirmar responsables y roles mínimos (PO, Dev, QA, DevOps).",
+                    "done": true
+                },
+                {
+                    "text": "Crear estructura de carpetas base en el repositorio.",
+                    "done": true
+                },
+                {
+                    "text": "Crear este ToDo como tablero oficial de seguimiento.",
+                    "done": true
+                },
+                {
+                    "text": "Definir canal de comunicación y cadencia de seguimiento.",
+                    "done": true
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Alcance inicial documentado.",
+                    "done": true
+                },
+                {
+                    "text": "Responsables asignados.",
+                    "done": true
+                },
+                {
+                    "text": "Repositorio listo para iniciar fase 1.",
+                    "done": true
+                }
+            ],
+            "evidence": [
+                "doc/generated/TODO_fases_proyecto.md",
+                "doc/generated/TODO_fases_proyecto_visual.html"
+            ],
+            "notes": [
+                "Roles confirmados: PO/Dev/QA/DevOps = Jorge + Codex.",
+                "Canal oficial: este chat.",
+                "Cadencia: diaria, en cada conversación."
+            ]
+        },
+        {
+            "id": 1,
+            "name": "Descubrimiento y definición del problema",
+            "status": "COMPLETADO",
+            "start": "2026-03-04",
+            "end": "2026-03-04",
+            "owner": "Jorge + Codex",
+            "gate": "COMPLETADO",
+            "tasks": [
+                {
+                    "text": "Entrevistar stakeholders clave.",
+                    "done": true
+                },
+                {
+                    "text": "Documentar problema principal y propuesta de valor.",
+                    "done": true
+                },
+                {
+                    "text": "Definir in-scope y out-of-scope.",
+                    "done": true
+                },
+                {
+                    "text": "Definir métricas de éxito de alto nivel.",
+                    "done": true
+                },
+                {
+                    "text": "Registrar riesgos iniciales y dependencias externas.",
+                    "done": true
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Visión aprobada por stakeholder principal.",
+                    "done": true
+                },
+                {
+                    "text": "Alcance confirmado por escrito.",
+                    "done": true
+                },
+                {
+                    "text": "Riesgos críticos con mitigación inicial.",
+                    "done": true
+                }
+            ],
+            "evidence": [
+                "doc/v1/01_descubrimiento/fase_1_vision_inicial.md",
+                "doc/v1/01_descubrimiento/fase_1_registro_riesgos_inicial.md"
+            ],
+            "notes": [
+                "Flujo cerrado: check-in -> stand by -> confirmación -> asignación de coins.",
+                "Confirmación de stand by por coordinador de sección/coordinador de grupo/admin.",
+                "Correcciones excepcionales fuera de flujo: solo admin.",
+                "SLA de resolución de stand by: 48h tras la actividad.",
+                "Ventana de check-in: desde inicio hasta fin de evento.",
+                "PIN: 5 intentos fallidos por usuario/evento antes de bloqueo.",
+                "Fecha objetivo v1: 2026-05-31.",
+                "Objetivo de asistencia 35%: 2027-05-31.",
+                "Vision y alcance aprobados formalmente por stakeholder."
+            ]
+        },
+        {
+            "id": 2,
+            "name": "Análisis de requisitos",
+            "status": "EN_CURSO",
+            "start": "2026-03-04",
+            "end": "",
+            "owner": "Jorge + Codex",
+            "gate": "PARCIAL",
+            "tasks": [
+                {
+                    "text": "Redactar RF (requisitos funcionales).",
+                    "done": true
+                },
+                {
+                    "text": "Redactar RNF (seguridad, rendimiento, disponibilidad, accesibilidad).",
+                    "done": true
+                },
+                {
+                    "text": "Definir actores, permisos y reglas de negocio.",
+                    "done": true
+                },
+                {
+                    "text": "Definir casos de uso y criterios de aceptación.",
+                    "done": true
+                },
+                {
+                    "text": "Crear matriz de trazabilidad requisito -> implementación -> prueba.",
+                    "done": true
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Requisitos sin contradicciones críticas.",
+                    "done": true
+                },
+                {
+                    "text": "Criterios de aceptación definidos para alcance vigente.",
+                    "done": true
+                },
+                {
+                    "text": "Trazabilidad mínima completa para funcionalidades prioritarias.",
+                    "done": true
+                }
+            ],
+            "evidence": [
+                "doc/v1/02_requisitos/fase_2_requisitos_v1.md",
+                "doc/v1/02_requisitos/fase_2_modelo_asistencia.md",
+                "doc/v1/02_requisitos/fase_2_modelo_merch.md",
+                "doc/v1/02_requisitos/fase_2_modelo_datos_erd.md",
+                "doc/v1/02_requisitos/fase_2_matriz_rbac.md",
+                "doc/v1/02_requisitos/fase_2_matriz_trazabilidad_v1.md",
+                "doc/v1/02_requisitos/fase_2_tabla_coins_v1.md",
+                "doc/v1/02_requisitos/fase_2_modelo_sla_alertas.md",
+                "doc/v1/02_requisitos/fase_2_validacion_modelo_asistencia.md"
+            ],
+            "notes": [
+                "Borrador inicial de requisitos v1 creado.",
+                "Incluye RF, RNF, roles, reglas de negocio, casos de uso y matriz inicial.",
+                "Modelos estructurales creados: asistencia, merch, datos (ERD), RBAC, coins y SLA.",
+                "Checklist de asistencia actualizado a modelo `NO_ASISTE` y regularizacion admin.",
+                "Requisitos reabiertos por cambios en auth/legal y economia de coins.",
+                "Trazabilidad RF-01..RF-30 validada funcionalmente; cierre formal de Fase 2 pendiente."
+            ]
+        },
+        {
+            "id": 3,
+            "name": "Diseño del sistema",
+            "status": "EN_CURSO",
+            "start": "2026-03-05",
+            "end": "",
+            "owner": "Jorge + Codex",
+            "gate": "PARCIAL",
+            "tasks": [
+                {
+                    "text": "Definir arquitectura y módulos.",
+                    "done": true
+                },
+                {
+                    "text": "Registrar decisiones técnicas en ADR.",
+                    "done": true
+                },
+                {
+                    "text": "Diseñar modelo de datos (E/R + diccionario).",
+                    "done": true
+                },
+                {
+                    "text": "Cerrar integracion en misma app Node.js (sin API separada) conectada a MySQL Hostinger.",
+                    "done": true
+                },
+                {
+                    "text": "Definir diseño de seguridad (auth, authz, sesión, auditoría).",
+                    "done": true
+                },
+                {
+                    "text": "Validar prototipos de flujos críticos.",
+                    "done": true
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Arquitectura validada frente a RNF.",
+                    "done": false
+                },
+                {
+                    "text": "Modelo de datos e interfaces de aplicacion revisados.",
+                    "done": true
+                },
+                {
+                    "text": "Riesgos técnicos críticos mitigados o planificados.",
+                    "done": false
+                },
+                {
+                    "text": "Flujos críticos validados.",
+                    "done": false
+                }
+            ],
+            "evidence": [
+                "doc/v1/03_diseno/fase_3_arquitectura_v1.md",
+                "doc/v1/03_diseno/fase_3_matriz_actor_uc.md",
+                "doc/v1/03_diseno/fase_3_casos_uso_detallados.md",
+                "doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md",
+                "doc/v1/03_diseno/ux/fase_3_wireframes_v1.md",
+                "doc/v1/03_diseno/ux/fase_3_guia_marca_ui_v1.md",
+                "doc/v1/02_requisitos/fase_2_modelo_datos_erd.md"
+            ],
+            "notes": [
+                "Diseño funcional y técnico inicial documentado.",
+                "Incluye arquitectura, actores vs casos de uso, UC detallados, auth/autorización y wireframes.",
+                "MySQL Hostinger fijado como motor de datos principal para v1.",
+                "Integracion cerrada: misma app Node.js en Hostinger (sin API separada).",
+                "ADR-001 y ADR-002 registrados; sesiones/cookies aceptadas.",
+                "Express elegido como framework HTTP base.",
+                "Frontend v1 fijado como React SPA instalable, con paneles internos por rol dentro de la misma app.",
+                "Guia de marca/UI anadida con base en logo y presencia publica del grupo.",
+                "Migraciones SQL elegidas con `dbmate` y jobs SLA resueltos con Hostinger Cron Job.",
+                "Pendiente documentar rollback operativo de BD y probar restauracion real."
+            ]
+        },
+        {
+            "id": 4,
+            "name": "Planificación y gestión",
+            "status": "EN_CURSO",
+            "start": "2026-03-04",
+            "end": "",
+            "owner": "Jorge + Codex",
+            "gate": "PARCIAL",
+            "tasks": [
+                {
+                    "text": "Crear backlog priorizado (épicas, historias, tareas).",
+                    "done": true
+                },
+                {
+                    "text": "Estimar esfuerzo y dependencias.",
+                    "done": true
+                },
+                {
+                    "text": "Definir MVP y roadmap.",
+                    "done": true
+                },
+                {
+                    "text": "Acordar DoR/DoD.",
+                    "done": true
+                },
+                {
+                    "text": "Definir política de cambios (normal, urgente, emergencia).",
+                    "done": false
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Backlog listo para ejecución.",
+                    "done": true
+                },
+                {
+                    "text": "MVP viable con capacidad real.",
+                    "done": false
+                },
+                {
+                    "text": "Riesgos de planificación visibles y con dueño.",
+                    "done": true
+                }
+            ],
+            "evidence": [
+                "doc/v1/04_planificacion/backlog_v1_rf01_rf30.md",
+                "doc/v1/04_planificacion/plan_sprints_v1.md"
+            ],
+            "notes": [
+                "Backlog derivado desde RF-01..RF-30.",
+                "Priorizacion por epicas, historias, dependencias y splits S1..S4.",
+                "Plan de sprints v1 con fechas propuesto hasta release.",
+                "DoR y DoD base acordados para iniciar implementacion.",
+                "Pendiente validar capacidad real por sprint."
+            ]
+        },
+        {
+            "id": 5,
+            "name": "Preparación de entorno (repo, CI/CD, secretos)",
+            "status": "EN_CURSO",
+            "start": "2026-03-06",
+            "end": "",
+            "owner": "Jorge + Codex",
+            "gate": "PARCIAL",
+            "tasks": [
+                {
+                    "text": "Configurar ramas protegidas y política de PR.",
+                    "done": false
+                },
+                {
+                    "text": "Configurar pipeline CI (lint, test, build, seguridad).",
+                    "done": false
+                },
+                {
+                    "text": "Definir y documentar entornos dev/staging/prod.",
+                    "done": true
+                },
+                {
+                    "text": "Configurar política de secretos y variables.",
+                    "done": true
+                },
+                {
+                    "text": "Generar SBOM y política de dependencias.",
+                    "done": false
+                },
+                {
+                    "text": "Verificar onboarding limpio siguiendo README.",
+                    "done": true
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "CI en verde en rama `production`.",
+                    "done": false
+                },
+                {
+                    "text": "Entorno reproducible.",
+                    "done": true
+                },
+                {
+                    "text": "Secretos fuera de repositorio.",
+                    "done": true
+                }
+            ],
+            "evidence": [
+                "README.md",
+                "apps/web/package.json",
+                "apps/web/package-lock.json",
+                "apps/web/db/README.md",
+                "apps/web/db/migrations/20260320010000_auth_schema.sql",
+                "apps/web/db/migrations/20260320010100_auth_seed_catalogs.sql",
+                "apps/web/scripts/dbmate.js",
+                "apps/web/vite.config.js",
+                "apps/web/server.js",
+                "apps/web/src/app/router.jsx",
+                "doc/v1/03_diseno/fase_3_arquitectura_v1.md",
+                "doc/v1/03_diseno/adr/adr_001_stack_despliegue_v1.md"
+            ],
+            "notes": [
+                "Rama local alineada con `production` y tracking remoto actualizado.",
+                "Estructura fisica del repo alineada con la restriccion real de Hostinger: `apps/web`.",
+                "Build cliente y runtime Express quedan acoplados al preset `Express` con entrada `server.js`.",
+                "Base de migraciones `dbmate` preparada en local para empezar a sacar el esquema fuera del runtime.",
+                "Persisten pendientes de CI, proteccion de ramas y politica de dependencias."
+            ]
+        },
+        {
+            "id": 6,
+            "name": "Implementación",
+            "status": "EN_CURSO",
+            "start": "2026-03-06",
+            "end": "",
+            "owner": "Jorge + Codex",
+            "gate": "PARCIAL",
+            "tasks": [
+                {
+                    "text": "Implementar historias priorizadas.",
+                    "done": false
+                },
+                {
+                    "text": "Crear PRs pequeñas con checklist.",
+                    "done": false
+                },
+                {
+                    "text": "Añadir/actualizar pruebas por cambio.",
+                    "done": false
+                },
+                {
+                    "text": "Mantener trazabilidad requisito -> PR -> prueba.",
+                    "done": false
+                },
+                {
+                    "text": "Actualizar documentación técnica en cada entrega.",
+                    "done": false
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Criterios de aceptación cumplidos.",
+                    "done": false
+                },
+                {
+                    "text": "PR aprobadas según política.",
+                    "done": false
+                },
+                {
+                    "text": "CI verde y sin regresiones conocidas.",
+                    "done": false
+                }
+            ],
+            "evidence": [
+                "apps/web/server/auth/emailVerificationSchema.js",
+                "apps/web/server/auth/emailVerificationRepository.js",
+                "apps/web/server/auth/emailVerificationRoutes.js",
+                "apps/web/server/auth/authSessionRepository.js",
+                "apps/web/server/auth/authSessionRoutes.js",
+                "apps/web/server/auth/policyAcceptanceRepository.js",
+                "apps/web/server/notifications/emailSender.js",
+                "apps/web/src/auth/pages/AuthPage.jsx",
+                "apps/web/src/auth/components/SignupStoryForm.jsx",
+                "apps/web/src/auth/components/VerifySignupPinForm.jsx",
+                "apps/web/src/auth/context/AuthContext.jsx",
+                "apps/web/src/workspace/pages/AdminPanelPage.jsx",
+                "apps/web/scripts/bootstrap-admin.js",
+                "doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md",
+                "doc/v1/02_requisitos/fase_2_modelo_datos_auth_implementado.md",
+                "doc/security/security_best_practices_report.md",
+                "doc/internal/05_handoff_2026-03-19.md"
+            ],
+            "notes": [
+                "Primera implantacion UI iniciada con enfoque auth-first.",
+                "La SPA redirige a `/acceso` cuando no existe sesion valida.",
+                "Pantalla de auth implementada con flujos visibles de login, alta por PIN, verificacion de correo, recuperacion real por email y legal.",
+                "El flujo principal de alta ya no usa aprobacion admin general; valida correo `@al-kazires.org` mediante PIN temporal.",
+                "La verificacion correcta crea o reactiva usuario, asigna `SCOUTER`, registra aceptaciones legales y abre sesion.",
+                "Login real por email/password conectado a backend, cookie HTTP-only y persistencia de sesiones en base de datos.",
+                "El reset por email ya genera enlaces temporales de un solo uso, revoca enlaces previos, invalida sesiones anteriores y abre sesion al completar el cambio.",
+                "Auth base ya esta desplegado y validado en produccion para alta por PIN, login y cuenta admin tecnica.",
+                "SMTP real configurado en Hostinger para `app@al-kazires.org`.",
+                "La cuenta `app@al-kazires.org` esta activa como `ADMIN` + `SCOUTER`.",
+                "Se mantiene un flujo admin/manual legacy para solicitudes excepcionales y gestion de roles.",
+                "Existe script de bootstrap controlado para crear el primer admin sin exponer una ruta publica.",
+                "Base de migraciones `dbmate` preparada en local; el bootstrap runtime del esquema sigue temporalmente activo.",
+                "Pendiente validar end-to-end final del reset y decidir el cierre de recovery/MFA para la v1 final.",
+                "Google OAuth queda descartado del flujo base mientras el acceso siga limitado a correos `@al-kazires.org`.",
+                "Existe trabajo local no consolidado sobre onboarding del alta (cumpleanos, foto opcional con cropper y refinado visual de auth) que aun no debe asumirse desplegado.",
+                "La segunda pasada de seguridad del auth ya corrigio enumeracion en signup, exposicion de `activationPath` y limpieza/no-store de tokens en activacion/reset.",
+                "Siguen pendientes de seguridad estructural: migraciones fuera del runtime, MFA y revisar la cadena PWA."
+            ]
+        },
+        {
+            "id": 7,
+            "name": "QA y aseguramiento de calidad",
+            "status": "PENDIENTE",
+            "start": "",
+            "end": "",
+            "owner": "",
+            "gate": "-",
+            "tasks": [
+                {
+                    "text": "Ejecutar pruebas unitarias/integración/E2E según criticidad.",
+                    "done": false
+                },
+                {
+                    "text": "Ejecutar pruebas manuales de flujos críticos.",
+                    "done": false
+                },
+                {
+                    "text": "Validar seguridad y permisos.",
+                    "done": false
+                },
+                {
+                    "text": "Validar accesibilidad básica.",
+                    "done": false
+                },
+                {
+                    "text": "Validar rendimiento mínimo esperado.",
+                    "done": false
+                },
+                {
+                    "text": "Probar restauración de backups en alcance crítico.",
+                    "done": false
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "0 bugs bloqueantes y críticos abiertos.",
+                    "done": false
+                },
+                {
+                    "text": "Evidencia de pruebas suficiente según umbrales.",
+                    "done": false
+                },
+                {
+                    "text": "UAT/validación de negocio aprobada.",
+                    "done": false
+                }
+            ],
+            "evidence": [],
+            "notes": []
+        },
+        {
+            "id": 8,
+            "name": "Despliegue (release)",
+            "status": "PENDIENTE",
+            "start": "",
+            "end": "",
+            "owner": "",
+            "gate": "-",
+            "tasks": [
+                {
+                    "text": "Preparar versión y release notes.",
+                    "done": false
+                },
+                {
+                    "text": "Validar staging.",
+                    "done": false
+                },
+                {
+                    "text": "Ejecutar migraciones controladas.",
+                    "done": false
+                },
+                {
+                    "text": "Definir ventana y comunicación de release.",
+                    "done": false
+                },
+                {
+                    "text": "Desplegar con estrategia segura.",
+                    "done": false
+                },
+                {
+                    "text": "Ejecutar smoke tests post-deploy.",
+                    "done": false
+                },
+                {
+                    "text": "Confirmar plan de rollback operativo.",
+                    "done": false
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "Staging aprobado.",
+                    "done": false
+                },
+                {
+                    "text": "Backups y restauración verificados.",
+                    "done": false
+                },
+                {
+                    "text": "Producción estable tras smoke tests.",
+                    "done": false
+                }
+            ],
+            "evidence": [],
+            "notes": []
+        },
+        {
+            "id": 9,
+            "name": "Operación y mantenimiento",
+            "status": "PENDIENTE",
+            "start": "",
+            "end": "",
+            "owner": "",
+            "gate": "-",
+            "tasks": [
+                {
+                    "text": "Configurar dashboards y alertas accionables.",
+                    "done": false
+                },
+                {
+                    "text": "Definir severidades y runbooks de incidente.",
+                    "done": false
+                },
+                {
+                    "text": "Registrar incidentes y post-mortems.",
+                    "done": false
+                },
+                {
+                    "text": "Planificar actualizaciones de seguridad/dependencias.",
+                    "done": false
+                },
+                {
+                    "text": "Ejecutar simulacros DR periódicos.",
+                    "done": false
+                },
+                {
+                    "text": "Alimentar backlog de mejora continua con métricas.",
+                    "done": false
+                }
+            ],
+            "gate_checks": [
+                {
+                    "text": "SLO/SLI monitorizados.",
+                    "done": false
+                },
+                {
+                    "text": "Backups con pruebas de restauración periódicas.",
+                    "done": false
+                },
+                {
+                    "text": "Proceso de respuesta a incidentes practicado.",
+                    "done": false
+                }
+            ],
+            "evidence": [],
+            "notes": []
+        }
+    ],
+    "daily_review": [
+        {
+            "text": "Estado global actualizado.",
+            "done": false
+        },
+        {
+            "text": "Riesgos abiertos revisados.",
+            "done": false
+        },
+        {
+            "text": "Bloqueos escalados.",
+            "done": false
+        },
+        {
+            "text": "Próxima fase definida.",
+            "done": false
+        }
+    ],
+    "next_actions": [
+        {
+            "text": "Cerrar SLA de resolución de asistencias en stand by (resuelto: 48h post-actividad).",
+            "done": true
+        },
+        {
+            "text": "Aprobar formalmente visión y alcance de fase 1.",
+            "done": true
+        },
+        {
+            "text": "Iniciar Fase 2 (requisitos) con plantilla RF/RNF.",
+            "done": true
+        },
+        {
+            "text": "Cerrar borrador de requisitos v1 con tabla de coins y alertas de SLA.",
+            "done": true
+        },
+        {
+            "text": "Cerrar formalmente Fase 2 con matriz de trazabilidad RF-01..RF-30.",
+            "done": false
+        },
+        {
+            "text": "Validar con stakeholders los 6 modelos de fase 2 y ajustar decisiones finales.",
+            "done": false
+        },
+        {
+            "text": "Cerrar validacion base del modelo de asistencia (preguntas 1..5).",
+            "done": true
+        },
+        {
+            "text": "Cerrar validacion del modelo de asistencia (checklist V-01..V-11).",
+            "done": true
+        },
+        {
+            "text": "Derivar backlog de implementacion (epicas e historias) desde RF-01..RF-30.",
+            "done": true
+        },
+        {
+            "text": "Documentar diseño v1 (arquitectura, UC detallados, auth, wireframes).",
+            "done": true
+        },
+        {
+            "text": "Definir plan de sprints v1 con calendario base.",
+            "done": true
+        },
+        {
+            "text": "Recerrar Fase 2 tras validar cambios de auth/legal/coins/perfil y trazabilidad RF-20..RF-30.",
+            "done": false
+        },
+        {
+            "text": "Acordar DoR/DoD para inicio de implementacion.",
+            "done": true
+        },
+        {
+            "text": "Planificar Sprint S1 con capacidad real y fecha objetivo.",
+            "done": false
+        },
+        {
+            "text": "Cerrar integracion frontend-backend en misma app Node.js (sin API separada).",
+            "done": true
+        },
+        {
+            "text": "Registrar ADR-001 y ADR-002 del stack y sesion.",
+            "done": true
+        },
+        {
+            "text": "Iniciar Fase 5: entorno, ramas y CI base.",
+            "done": true
+        },
+        {
+            "text": "Generar esqueleto tecnico base `React + Vite + Express` en `apps/web`.",
+            "done": true
+        },
+        {
+            "text": "Conectar el alta autonoma por PIN al correo del grupo con backend real y persistencia en MySQL.",
+            "done": true
+        },
+        {
+            "text": "Cerrar la documentacion v1 y de seguimiento con el modelo real de auth (PIN + password + legal).",
+            "done": true
+        },
+        {
+            "text": "Consolidar los cambios locales pendientes de la rama de trabajo actual.",
+            "done": false
+        },
+        {
+            "text": "Cerrar la segunda pasada de seguridad y desplegar endurecimientos pendientes.",
+            "done": false
+        },
+        {
+            "text": "Configurar SMTP real y validar end-to-end el alta por PIN del correo del grupo en produccion.",
+            "done": true
+        },
+        {
+            "text": "Validar end-to-end el reset por correo en produccion y retirar el logging SMTP temporal.",
+            "done": false
+        },
+        {
+            "text": "Corregir hallazgos de seguridad abiertos del auth actual (`activationPath`, tokens en URL y enumeracion de signup).",
+            "done": true
+        },
+        {
+            "text": "Pasar el bootstrap del esquema auth a migraciones formales con `dbmate`.",
+            "done": false
+        },
+        {
+            "text": "Decidir si el flujo legacy `registration_requests` se mantiene o se elimina.",
+            "done": false
+        },
+        {
+            "text": "Rotar la password MySQL temporal y desactivar `Remote MySQL` al cerrar esta etapa.",
+            "done": false
+        }
+    ]
+}

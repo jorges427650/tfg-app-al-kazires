@@ -1,0 +1,448 @@
+<!-- AKZ-DOC:BEGIN
+------------------------------------------------------------------------------
+Archivo: doc/generated/TODO_fases_proyecto_visual.html
+Modulo principal: doc/generated
+Rol del fichero: Documento HTML estatico o generado del proyecto. Sirve como plantilla o salida visual para todo fases proyecto visual.
+Version: prebeta 0.1.0
+Responsable: Jorge Pintado Vega
+Ultima modificacion: 2026-04-13
+
+Referencias directas:
+- doc/internal/00_mapa_general_codigo.md
+
+Puntos de entrada / bloques principales:
+- Definiciones principales del archivo
+------------------------------------------------------------------------------
+AKZ-DOC:END -->
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tracker visual de fases</title>
+  <style>
+    :root {
+      --ink:#1f2f2d; --bg:#f7f1e5; --card:#fff9ef; --line:#dbcdb5;
+      --teal:#0f7f79; --green:#2f7d3d; --red:#b7432e; --gray:#7f7363;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Segoe UI,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+    .wrap{width:min(1120px,94vw);margin:24px auto 40px;display:grid;gap:16px}
+    .panel{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:16px}
+    h1,h2,h3,h4{margin:0 0 8px}
+    .chips{display:flex;gap:8px;flex-wrap:wrap}
+    .chip{padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;font-size:.82rem;font-weight:700}
+    .kpis{display:grid;gap:10px;grid-template-columns:repeat(5,minmax(120px,1fr))}
+    .kpi{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px}
+    .kpi small{display:block;color:#64736f;font-size:.74rem;text-transform:uppercase;font-weight:700}
+    .kpi strong{font-size:1.2rem}
+    .bar-wrap{border:1px solid #dbc9aa;border-radius:999px;height:14px;background:#efe3cc;overflow:hidden;margin-top:8px}
+    .bar{height:100%;background:linear-gradient(90deg,var(--teal),var(--green));width:48%}
+    .muted{color:#60706d;font-size:.9rem}
+    .phase-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px;margin-bottom:10px}
+    .phase-card header{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .badge{padding:4px 8px;border-radius:999px;font-size:.72rem;font-weight:800}
+    .pendiente{background:#f3ecdf;color:var(--gray)} .en_curso{background:#e3f2f1;color:var(--teal)}
+    .bloqueado{background:#fdebe6;color:var(--red)} .completado{background:#e8f4e8;color:var(--green)}
+    .meta{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:6px;font-size:.88rem;color:#4f605e;margin:8px 0}
+    .phase-progress-wrap{height:8px;background:#eee2c9;border-radius:999px;overflow:hidden}
+    .phase-progress{height:100%;background:linear-gradient(90deg,var(--teal),var(--green))}
+    .phase-progress-label{font-size:.8rem;color:#556866;margin:6px 0 0}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    ul{margin:0;padding-left:16px}
+    .item{list-style:none;display:grid;grid-template-columns:20px 1fr;gap:6px;margin-bottom:6px;padding-left:0}
+    .item.done{color:#245f2f}.item.todo{color:#516563}
+    .foot{font-size:.78rem;color:#5f706d;text-align:right;margin-top:10px}
+    @media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(120px,1fr))}.grid,.meta{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="panel">
+      <h1>Tracker visual de fases</h1>
+      <p class="muted">AUTO-GENERADO desde <code>doc/project_state.yaml</code>.</p>
+      <div class="chips">
+        <span class="chip">Proyecto: Al-Kazires-App</span>
+        <span class="chip">Inicio: 2026-03-04</span>
+        <span class="chip">Canal: este chat</span>
+        <span class="chip">Cadencia: diaria, en cada conversación</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Resumen</h2>
+      <div class="kpis">
+        <article class="kpi"><small>Progreso</small><strong>48%</strong></article>
+        <article class="kpi"><small>Pendiente</small><strong>3</strong></article>
+        <article class="kpi"><small>En curso</small><strong>5</strong></article>
+        <article class="kpi"><small>Bloqueado</small><strong>0</strong></article>
+        <article class="kpi"><small>Completado</small><strong>2</strong></article>
+      </div>
+      <div class="bar-wrap"><div class="bar"></div></div>
+      <p class="muted">42 de 87 checks completados (fase 1 cerrada + fase 2 en revision de cierre + fases 3, 4, 5 y 6 en curso (auth base desplegado y validado en produccion; segunda pasada de seguridad del auth aplicada; reset pendiente de validacion E2E final; dbmate preparado en local; antes del cierre hay que rotar la password MySQL temporal, desactivar Remote MySQL y retirar el logging SMTP temporal)).</p>
+    </section>
+
+    <section class="panel">
+      <h2>Fases</h2>
+      
+      <article class="phase-card">
+        <header>
+          <h3>Fase 0. Arranque inicial</h3>
+          <span class="badge completado">COMPLETADO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-04</span>
+          <span><strong>Fin:</strong> 2026-03-04</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> COMPLETADO</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:100%"></div></div>
+        <p class="phase-progress-label">100% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item done"><span>✓</span>Definir nombre, objetivo y alcance inicial del proyecto.</li><li class="item done"><span>✓</span>Confirmar responsables y roles mínimos (PO, Dev, QA, DevOps).</li><li class="item done"><span>✓</span>Crear estructura de carpetas base en el repositorio.</li><li class="item done"><span>✓</span>Crear este ToDo como tablero oficial de seguimiento.</li><li class="item done"><span>✓</span>Definir canal de comunicación y cadencia de seguimiento.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item done"><span>✓</span>Alcance inicial documentado.</li><li class="item done"><span>✓</span>Responsables asignados.</li><li class="item done"><span>✓</span>Repositorio listo para iniciar fase 1.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>doc/generated/TODO_fases_proyecto.md</li><li>doc/generated/TODO_fases_proyecto_visual.html</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Roles confirmados: PO/Dev/QA/DevOps = Jorge + Codex.</li><li>Canal oficial: este chat.</li><li>Cadencia: diaria, en cada conversación.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 1. Descubrimiento y definición del problema</h3>
+          <span class="badge completado">COMPLETADO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-04</span>
+          <span><strong>Fin:</strong> 2026-03-04</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> COMPLETADO</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:100%"></div></div>
+        <p class="phase-progress-label">100% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item done"><span>✓</span>Entrevistar stakeholders clave.</li><li class="item done"><span>✓</span>Documentar problema principal y propuesta de valor.</li><li class="item done"><span>✓</span>Definir in-scope y out-of-scope.</li><li class="item done"><span>✓</span>Definir métricas de éxito de alto nivel.</li><li class="item done"><span>✓</span>Registrar riesgos iniciales y dependencias externas.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item done"><span>✓</span>Visión aprobada por stakeholder principal.</li><li class="item done"><span>✓</span>Alcance confirmado por escrito.</li><li class="item done"><span>✓</span>Riesgos críticos con mitigación inicial.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>doc/v1/01_descubrimiento/fase_1_vision_inicial.md</li><li>doc/v1/01_descubrimiento/fase_1_registro_riesgos_inicial.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Flujo cerrado: check-in -&gt; stand by -&gt; confirmación -&gt; asignación de coins.</li><li>Confirmación de stand by por coordinador de sección/coordinador de grupo/admin.</li><li>Correcciones excepcionales fuera de flujo: solo admin.</li><li>SLA de resolución de stand by: 48h tras la actividad.</li><li>Ventana de check-in: desde inicio hasta fin de evento.</li><li>PIN: 5 intentos fallidos por usuario/evento antes de bloqueo.</li><li>Fecha objetivo v1: 2026-05-31.</li><li>Objetivo de asistencia 35%: 2027-05-31.</li><li>Vision y alcance aprobados formalmente por stakeholder.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 2. Análisis de requisitos</h3>
+          <span class="badge en_curso">EN_CURSO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-04</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> PARCIAL</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:100%"></div></div>
+        <p class="phase-progress-label">100% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item done"><span>✓</span>Redactar RF (requisitos funcionales).</li><li class="item done"><span>✓</span>Redactar RNF (seguridad, rendimiento, disponibilidad, accesibilidad).</li><li class="item done"><span>✓</span>Definir actores, permisos y reglas de negocio.</li><li class="item done"><span>✓</span>Definir casos de uso y criterios de aceptación.</li><li class="item done"><span>✓</span>Crear matriz de trazabilidad requisito -&gt; implementación -&gt; prueba.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item done"><span>✓</span>Requisitos sin contradicciones críticas.</li><li class="item done"><span>✓</span>Criterios de aceptación definidos para alcance vigente.</li><li class="item done"><span>✓</span>Trazabilidad mínima completa para funcionalidades prioritarias.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>doc/v1/02_requisitos/fase_2_requisitos_v1.md</li><li>doc/v1/02_requisitos/fase_2_modelo_asistencia.md</li><li>doc/v1/02_requisitos/fase_2_modelo_merch.md</li><li>doc/v1/02_requisitos/fase_2_modelo_datos_erd.md</li><li>doc/v1/02_requisitos/fase_2_matriz_rbac.md</li><li>doc/v1/02_requisitos/fase_2_matriz_trazabilidad_v1.md</li><li>doc/v1/02_requisitos/fase_2_tabla_coins_v1.md</li><li>doc/v1/02_requisitos/fase_2_modelo_sla_alertas.md</li><li>doc/v1/02_requisitos/fase_2_validacion_modelo_asistencia.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Borrador inicial de requisitos v1 creado.</li><li>Incluye RF, RNF, roles, reglas de negocio, casos de uso y matriz inicial.</li><li>Modelos estructurales creados: asistencia, merch, datos (ERD), RBAC, coins y SLA.</li><li>Checklist de asistencia actualizado a modelo `NO_ASISTE` y regularizacion admin.</li><li>Requisitos reabiertos por cambios en auth/legal y economia de coins.</li><li>Trazabilidad RF-01..RF-30 validada funcionalmente; cierre formal de Fase 2 pendiente.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 3. Diseño del sistema</h3>
+          <span class="badge en_curso">EN_CURSO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-05</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> PARCIAL</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:70%"></div></div>
+        <p class="phase-progress-label">70% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item done"><span>✓</span>Definir arquitectura y módulos.</li><li class="item done"><span>✓</span>Registrar decisiones técnicas en ADR.</li><li class="item done"><span>✓</span>Diseñar modelo de datos (E/R + diccionario).</li><li class="item done"><span>✓</span>Cerrar integracion en misma app Node.js (sin API separada) conectada a MySQL Hostinger.</li><li class="item done"><span>✓</span>Definir diseño de seguridad (auth, authz, sesión, auditoría).</li><li class="item done"><span>✓</span>Validar prototipos de flujos críticos.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>Arquitectura validada frente a RNF.</li><li class="item done"><span>✓</span>Modelo de datos e interfaces de aplicacion revisados.</li><li class="item todo"><span>○</span>Riesgos técnicos críticos mitigados o planificados.</li><li class="item todo"><span>○</span>Flujos críticos validados.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>doc/v1/03_diseno/fase_3_arquitectura_v1.md</li><li>doc/v1/03_diseno/fase_3_matriz_actor_uc.md</li><li>doc/v1/03_diseno/fase_3_casos_uso_detallados.md</li><li>doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md</li><li>doc/v1/03_diseno/ux/fase_3_wireframes_v1.md</li><li>doc/v1/03_diseno/ux/fase_3_guia_marca_ui_v1.md</li><li>doc/v1/02_requisitos/fase_2_modelo_datos_erd.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Diseño funcional y técnico inicial documentado.</li><li>Incluye arquitectura, actores vs casos de uso, UC detallados, auth/autorización y wireframes.</li><li>MySQL Hostinger fijado como motor de datos principal para v1.</li><li>Integracion cerrada: misma app Node.js en Hostinger (sin API separada).</li><li>ADR-001 y ADR-002 registrados; sesiones/cookies aceptadas.</li><li>Express elegido como framework HTTP base.</li><li>Frontend v1 fijado como React SPA instalable, con paneles internos por rol dentro de la misma app.</li><li>Guia de marca/UI anadida con base en logo y presencia publica del grupo.</li><li>Migraciones SQL elegidas con `dbmate` y jobs SLA resueltos con Hostinger Cron Job.</li><li>Pendiente documentar rollback operativo de BD y probar restauracion real.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 4. Planificación y gestión</h3>
+          <span class="badge en_curso">EN_CURSO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-04</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> PARCIAL</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:75%"></div></div>
+        <p class="phase-progress-label">75% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item done"><span>✓</span>Crear backlog priorizado (épicas, historias, tareas).</li><li class="item done"><span>✓</span>Estimar esfuerzo y dependencias.</li><li class="item done"><span>✓</span>Definir MVP y roadmap.</li><li class="item done"><span>✓</span>Acordar DoR/DoD.</li><li class="item todo"><span>○</span>Definir política de cambios (normal, urgente, emergencia).</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item done"><span>✓</span>Backlog listo para ejecución.</li><li class="item todo"><span>○</span>MVP viable con capacidad real.</li><li class="item done"><span>✓</span>Riesgos de planificación visibles y con dueño.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>doc/v1/04_planificacion/backlog_v1_rf01_rf30.md</li><li>doc/v1/04_planificacion/plan_sprints_v1.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Backlog derivado desde RF-01..RF-30.</li><li>Priorizacion por epicas, historias, dependencias y splits S1..S4.</li><li>Plan de sprints v1 con fechas propuesto hasta release.</li><li>DoR y DoD base acordados para iniciar implementacion.</li><li>Pendiente validar capacidad real por sprint.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 5. Preparación de entorno (repo, CI/CD, secretos)</h3>
+          <span class="badge en_curso">EN_CURSO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-06</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> PARCIAL</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:56%"></div></div>
+        <p class="phase-progress-label">56% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item todo"><span>○</span>Configurar ramas protegidas y política de PR.</li><li class="item todo"><span>○</span>Configurar pipeline CI (lint, test, build, seguridad).</li><li class="item done"><span>✓</span>Definir y documentar entornos dev/staging/prod.</li><li class="item done"><span>✓</span>Configurar política de secretos y variables.</li><li class="item todo"><span>○</span>Generar SBOM y política de dependencias.</li><li class="item done"><span>✓</span>Verificar onboarding limpio siguiendo README.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>CI en verde en rama `production`.</li><li class="item done"><span>✓</span>Entorno reproducible.</li><li class="item done"><span>✓</span>Secretos fuera de repositorio.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>README.md</li><li>apps/web/package.json</li><li>apps/web/package-lock.json</li><li>apps/web/db/README.md</li><li>apps/web/db/migrations/20260320010000_auth_schema.sql</li><li>apps/web/db/migrations/20260320010100_auth_seed_catalogs.sql</li><li>apps/web/scripts/dbmate.js</li><li>apps/web/vite.config.js</li><li>apps/web/server.js</li><li>apps/web/src/app/router.jsx</li><li>doc/v1/03_diseno/fase_3_arquitectura_v1.md</li><li>doc/v1/03_diseno/adr/adr_001_stack_despliegue_v1.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Rama local alineada con `production` y tracking remoto actualizado.</li><li>Estructura fisica del repo alineada con la restriccion real de Hostinger: `apps/web`.</li><li>Build cliente y runtime Express quedan acoplados al preset `Express` con entrada `server.js`.</li><li>Base de migraciones `dbmate` preparada en local para empezar a sacar el esquema fuera del runtime.</li><li>Persisten pendientes de CI, proteccion de ramas y politica de dependencias.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 6. Implementación</h3>
+          <span class="badge en_curso">EN_CURSO</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> 2026-03-06</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> Jorge + Codex</span>
+          <span><strong>Gate:</strong> PARCIAL</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:0%"></div></div>
+        <p class="phase-progress-label">0% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item todo"><span>○</span>Implementar historias priorizadas.</li><li class="item todo"><span>○</span>Crear PRs pequeñas con checklist.</li><li class="item todo"><span>○</span>Añadir/actualizar pruebas por cambio.</li><li class="item todo"><span>○</span>Mantener trazabilidad requisito -&gt; PR -&gt; prueba.</li><li class="item todo"><span>○</span>Actualizar documentación técnica en cada entrega.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>Criterios de aceptación cumplidos.</li><li class="item todo"><span>○</span>PR aprobadas según política.</li><li class="item todo"><span>○</span>CI verde y sin regresiones conocidas.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <ul><li>apps/web/server/auth/emailVerificationSchema.js</li><li>apps/web/server/auth/emailVerificationRepository.js</li><li>apps/web/server/auth/emailVerificationRoutes.js</li><li>apps/web/server/auth/authSessionRepository.js</li><li>apps/web/server/auth/authSessionRoutes.js</li><li>apps/web/server/auth/policyAcceptanceRepository.js</li><li>apps/web/server/notifications/emailSender.js</li><li>apps/web/src/auth/pages/AuthPage.jsx</li><li>apps/web/src/auth/components/SignupStoryForm.jsx</li><li>apps/web/src/auth/components/VerifySignupPinForm.jsx</li><li>apps/web/src/auth/context/AuthContext.jsx</li><li>apps/web/src/workspace/pages/AdminPanelPage.jsx</li><li>apps/web/scripts/bootstrap-admin.js</li><li>doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md</li><li>doc/v1/02_requisitos/fase_2_modelo_datos_auth_implementado.md</li><li>doc/security/security_best_practices_report.md</li><li>doc/internal/05_handoff_2026-03-19.md</li></ul>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <ul><li>Primera implantacion UI iniciada con enfoque auth-first.</li><li>La SPA redirige a `/acceso` cuando no existe sesion valida.</li><li>Pantalla de auth implementada con flujos visibles de login, alta por PIN, verificacion de correo, recuperacion real por email y legal.</li><li>El flujo principal de alta ya no usa aprobacion admin general; valida correo `@al-kazires.org` mediante PIN temporal.</li><li>La verificacion correcta crea o reactiva usuario, asigna `SCOUTER`, registra aceptaciones legales y abre sesion.</li><li>Login real por email/password conectado a backend, cookie HTTP-only y persistencia de sesiones en base de datos.</li><li>El reset por email ya genera enlaces temporales de un solo uso, revoca enlaces previos, invalida sesiones anteriores y abre sesion al completar el cambio.</li><li>Auth base ya esta desplegado y validado en produccion para alta por PIN, login y cuenta admin tecnica.</li><li>SMTP real configurado en Hostinger para `app@al-kazires.org`.</li><li>La cuenta `app@al-kazires.org` esta activa como `ADMIN` + `SCOUTER`.</li><li>Se mantiene un flujo admin/manual legacy para solicitudes excepcionales y gestion de roles.</li><li>Existe script de bootstrap controlado para crear el primer admin sin exponer una ruta publica.</li><li>Base de migraciones `dbmate` preparada en local; el bootstrap runtime del esquema sigue temporalmente activo.</li><li>Pendiente validar end-to-end final del reset y decidir el cierre de recovery/MFA para la v1 final.</li><li>Google OAuth queda descartado del flujo base mientras el acceso siga limitado a correos `@al-kazires.org`.</li><li>Existe trabajo local no consolidado sobre onboarding del alta (cumpleanos, foto opcional con cropper y refinado visual de auth) que aun no debe asumirse desplegado.</li><li>La segunda pasada de seguridad del auth ya corrigio enumeracion en signup, exposicion de `activationPath` y limpieza/no-store de tokens en activacion/reset.</li><li>Siguen pendientes de seguridad estructural: migraciones fuera del runtime, MFA y revisar la cadena PWA.</li></ul>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 7. QA y aseguramiento de calidad</h3>
+          <span class="badge pendiente">PENDIENTE</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> -</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> -</span>
+          <span><strong>Gate:</strong> -</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:0%"></div></div>
+        <p class="phase-progress-label">0% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item todo"><span>○</span>Ejecutar pruebas unitarias/integración/E2E según criticidad.</li><li class="item todo"><span>○</span>Ejecutar pruebas manuales de flujos críticos.</li><li class="item todo"><span>○</span>Validar seguridad y permisos.</li><li class="item todo"><span>○</span>Validar accesibilidad básica.</li><li class="item todo"><span>○</span>Validar rendimiento mínimo esperado.</li><li class="item todo"><span>○</span>Probar restauración de backups en alcance crítico.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>0 bugs bloqueantes y críticos abiertos.</li><li class="item todo"><span>○</span>Evidencia de pruebas suficiente según umbrales.</li><li class="item todo"><span>○</span>UAT/validación de negocio aprobada.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <p class="muted">Sin evidencias todavia.</p>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <p class="muted">Sin notas.</p>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 8. Despliegue (release)</h3>
+          <span class="badge pendiente">PENDIENTE</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> -</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> -</span>
+          <span><strong>Gate:</strong> -</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:0%"></div></div>
+        <p class="phase-progress-label">0% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item todo"><span>○</span>Preparar versión y release notes.</li><li class="item todo"><span>○</span>Validar staging.</li><li class="item todo"><span>○</span>Ejecutar migraciones controladas.</li><li class="item todo"><span>○</span>Definir ventana y comunicación de release.</li><li class="item todo"><span>○</span>Desplegar con estrategia segura.</li><li class="item todo"><span>○</span>Ejecutar smoke tests post-deploy.</li><li class="item todo"><span>○</span>Confirmar plan de rollback operativo.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>Staging aprobado.</li><li class="item todo"><span>○</span>Backups y restauración verificados.</li><li class="item todo"><span>○</span>Producción estable tras smoke tests.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <p class="muted">Sin evidencias todavia.</p>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <p class="muted">Sin notas.</p>
+          </section>
+        </div>
+      </article>
+
+      <article class="phase-card">
+        <header>
+          <h3>Fase 9. Operación y mantenimiento</h3>
+          <span class="badge pendiente">PENDIENTE</span>
+        </header>
+        <div class="meta">
+          <span><strong>Inicio:</strong> -</span>
+          <span><strong>Fin:</strong> -</span>
+          <span><strong>Responsable:</strong> -</span>
+          <span><strong>Gate:</strong> -</span>
+        </div>
+        <div class="phase-progress-wrap"><div class="phase-progress" style="width:0%"></div></div>
+        <p class="phase-progress-label">0% checks completados</p>
+        <div class="grid">
+          <section>
+            <h4>Tareas</h4>
+            <ul><li class="item todo"><span>○</span>Configurar dashboards y alertas accionables.</li><li class="item todo"><span>○</span>Definir severidades y runbooks de incidente.</li><li class="item todo"><span>○</span>Registrar incidentes y post-mortems.</li><li class="item todo"><span>○</span>Planificar actualizaciones de seguridad/dependencias.</li><li class="item todo"><span>○</span>Ejecutar simulacros DR periódicos.</li><li class="item todo"><span>○</span>Alimentar backlog de mejora continua con métricas.</li></ul>
+          </section>
+          <section>
+            <h4>Gate de salida</h4>
+            <ul><li class="item todo"><span>○</span>SLO/SLI monitorizados.</li><li class="item todo"><span>○</span>Backups con pruebas de restauración periódicas.</li><li class="item todo"><span>○</span>Proceso de respuesta a incidentes practicado.</li></ul>
+          </section>
+        </div>
+        <div class="grid">
+          <section>
+            <h4>Evidencias</h4>
+            <p class="muted">Sin evidencias todavia.</p>
+          </section>
+          <section>
+            <h4>Notas</h4>
+            <p class="muted">Sin notas.</p>
+          </section>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Revision diaria</h2>
+      <ul><li class="item todo"><span>○</span>Estado global actualizado.</li><li class="item todo"><span>○</span>Riesgos abiertos revisados.</li><li class="item todo"><span>○</span>Bloqueos escalados.</li><li class="item todo"><span>○</span>Próxima fase definida.</li></ul>
+      <h2 style="margin-top:14px">Proximas acciones</h2>
+      <ul><li class="item done"><span>✓</span>1) Cerrar SLA de resolución de asistencias en stand by (resuelto: 48h post-actividad).</li><li class="item done"><span>✓</span>2) Aprobar formalmente visión y alcance de fase 1.</li><li class="item done"><span>✓</span>3) Iniciar Fase 2 (requisitos) con plantilla RF/RNF.</li><li class="item done"><span>✓</span>4) Cerrar borrador de requisitos v1 con tabla de coins y alertas de SLA.</li><li class="item todo"><span>○</span>5) Cerrar formalmente Fase 2 con matriz de trazabilidad RF-01..RF-30.</li><li class="item todo"><span>○</span>6) Validar con stakeholders los 6 modelos de fase 2 y ajustar decisiones finales.</li><li class="item done"><span>✓</span>7) Cerrar validacion base del modelo de asistencia (preguntas 1..5).</li><li class="item done"><span>✓</span>8) Cerrar validacion del modelo de asistencia (checklist V-01..V-11).</li><li class="item done"><span>✓</span>9) Derivar backlog de implementacion (epicas e historias) desde RF-01..RF-30.</li><li class="item done"><span>✓</span>10) Documentar diseño v1 (arquitectura, UC detallados, auth, wireframes).</li><li class="item done"><span>✓</span>11) Definir plan de sprints v1 con calendario base.</li><li class="item todo"><span>○</span>12) Recerrar Fase 2 tras validar cambios de auth/legal/coins/perfil y trazabilidad RF-20..RF-30.</li><li class="item done"><span>✓</span>13) Acordar DoR/DoD para inicio de implementacion.</li><li class="item todo"><span>○</span>14) Planificar Sprint S1 con capacidad real y fecha objetivo.</li><li class="item done"><span>✓</span>15) Cerrar integracion frontend-backend en misma app Node.js (sin API separada).</li><li class="item done"><span>✓</span>16) Registrar ADR-001 y ADR-002 del stack y sesion.</li><li class="item done"><span>✓</span>17) Iniciar Fase 5: entorno, ramas y CI base.</li><li class="item done"><span>✓</span>18) Generar esqueleto tecnico base `React + Vite + Express` en `apps/web`.</li><li class="item done"><span>✓</span>19) Conectar el alta autonoma por PIN al correo del grupo con backend real y persistencia en MySQL.</li><li class="item done"><span>✓</span>20) Cerrar la documentacion v1 y de seguimiento con el modelo real de auth (PIN + password + legal).</li><li class="item todo"><span>○</span>21) Consolidar los cambios locales pendientes de la rama de trabajo actual.</li><li class="item todo"><span>○</span>22) Cerrar la segunda pasada de seguridad y desplegar endurecimientos pendientes.</li><li class="item done"><span>✓</span>23) Configurar SMTP real y validar end-to-end el alta por PIN del correo del grupo en produccion.</li><li class="item todo"><span>○</span>24) Validar end-to-end el reset por correo en produccion y retirar el logging SMTP temporal.</li><li class="item done"><span>✓</span>25) Corregir hallazgos de seguridad abiertos del auth actual (`activationPath`, tokens en URL y enumeracion de signup).</li><li class="item todo"><span>○</span>26) Pasar el bootstrap del esquema auth a migraciones formales con `dbmate`.</li><li class="item todo"><span>○</span>27) Decidir si el flujo legacy `registration_requests` se mantiene o se elimina.</li><li class="item todo"><span>○</span>28) Rotar la password MySQL temporal y desactivar `Remote MySQL` al cerrar esta etapa.</li></ul>
+      <p class="foot">Generado el 2026-04-10T20:36:29.592Z</p>
+    </section>
+  </main>
+</body>
+</html>
