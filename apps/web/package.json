@@ -1,0 +1,54 @@
+{
+    "name": "al-kazires-app",
+    "private": true,
+    "version": "0.1.0",
+    "type": "module",
+    "engines": {
+        "node": "22.x"
+    },
+    "scripts": {
+        "dev": "concurrently -k -n client,server -c red,blue \"npm:dev:client\" \"npm:dev:server\"",
+        "dev:client": "vite --port 5173",
+        "dev:server": "node --watch server.js",
+    "build": "vite build",
+    "arch:check": "node ./scripts/check-architecture.js",
+    "db:migrate": "node ./scripts/dbmate.js up",
+        "db:rollback": "node ./scripts/dbmate.js down",
+        "db:status": "node ./scripts/dbmate.js status",
+        "db:dump": "node ./scripts/dbmate.js dump",
+        "db:new": "node ./scripts/dbmate.js new",
+        "bootstrap:admin": "node ./scripts/bootstrap-admin.js",
+        "media:materialize-users": "node ./scripts/materialize-legacy-user-media.js",
+    "preview": "vite preview --port 4173",
+    "start": "node server.js",
+    "test:server": "node ./scripts/run-server-tests.js",
+    "postinstall": "node ./scripts/deploy-prepare.js"
+  },
+    "dependencies": {
+        "@date-fns/tz": "^1.4.1",
+        "@tanstack/react-query": "^5.90.21",
+        "@vitejs/plugin-react": "^5.1.4",
+        "date-fns": "^4.1.0",
+        "dotenv": "^17.3.1",
+        "express": "^5.2.1",
+        "express-rate-limit": "^8.3.1",
+        "helmet": "^8.1.0",
+        "mysql2": "^3.19.1",
+        "nodemailer": "^8.0.5",
+        "react": "^19.2.4",
+        "react-dom": "^19.2.4",
+        "react-easy-crop": "^5.5.6",
+        "react-hook-form": "^7.71.2",
+        "react-router-dom": "^7.13.1",
+        "vite": "^7.3.2",
+        "vite-plugin-pwa": "^1.2.0",
+        "zod": "^4.3.6"
+    },
+    "overrides": {
+        "@rollup/plugin-terser": "1.0.0",
+        "lodash": "4.18.1"
+    },
+    "devDependencies": {
+        "concurrently": "^9.2.1"
+    }
+}

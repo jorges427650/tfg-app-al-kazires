@@ -1,0 +1,54 @@
+<!-- AKZ-DOC:BEGIN
+------------------------------------------------------------------------------
+Archivo: apps/web/index.html
+Modulo principal: frontend/shell-html
+Rol del fichero: Shell HTML base del cliente Vite. Declara metadatos, punto de montaje de React y assets criticos del frontend compilado.
+Version: prebeta 0.1.0
+Responsable: Jorge Pintado Vega
+Ultima modificacion: 2026-04-13
+
+Referencias directas:
+- doc/internal/README.md
+
+Puntos de entrada / bloques principales:
+- Definiciones principales del archivo
+------------------------------------------------------------------------------
+AKZ-DOC:END -->
+<!doctype html>
+<html lang="es" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="Al-Kazires App" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#d61f26" />
+    <meta
+      name="description"
+      content="Al-Kazires App: eventos, asistencia, coins y merch del Grupo Scout Al-Kazires."
+    />
+    <meta property="og:site_name" content="Al-Kazires App" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content="Al-Kazires App" />
+    <meta
+      property="og:description"
+      content="Al-Kazires App: eventos, asistencia, coins y merch del Grupo Scout Al-Kazires."
+    />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Al-Kazires App" />
+    <meta
+      name="twitter:description"
+      content="Al-Kazires App: eventos, asistencia, coins y merch del Grupo Scout Al-Kazires."
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Al-Kazires" />
+    <link rel="icon" type="image/png" href="/icons/Al-KaziresLogo.png" />
+    <title>Al-Kazires App</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
