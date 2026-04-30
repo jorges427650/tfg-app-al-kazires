@@ -23,6 +23,9 @@ export function useOwnProfileMediaQuery(userId, enabled = true) {
     queryKey: ["own-profile-media", userId ?? "anonymous"],
     queryFn: fetchOwnProfileMedia,
     enabled: Boolean(userId) && enabled,
-    staleTime: 60_000
+    staleTime: 5 * 60_000,
+    gcTime: 15 * 60_000,
+    refetchOnMount: true,
+    refetchOnWindowFocus: false
   });
 }

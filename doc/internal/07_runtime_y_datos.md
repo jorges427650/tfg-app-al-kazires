@@ -2,242 +2,310 @@
 ------------------------------------------------------------------------------
 Archivo: doc/internal/07_runtime_y_datos.md
 Modulo principal: doc/internal
-Rol del fichero: Documento interno o externo del proyecto. Registra contexto, decisiones, inventario o guia operativa relacionada con 07 runtime y datos.
+Rol del fichero: Documentacion del runtime, configuracion, persistencia, migraciones y datos operativos.
 Version: prebeta 0.1.0
 Responsable: Jorge Pintado Vega
-Ultima modificacion: 2026-04-13
+Ultima modificacion: 2026-04-29
 
 Referencias directas:
-- doc/internal/00_mapa_general_codigo.md
+- apps/web/server/config/env.js
+- apps/web/server/db/runtimeSchemaValidation.js
+- apps/web/db/migrations
+- apps/web/server/notifications/notificationSchedulerService.js
+- doc/internal/09_contratos_internos.md
 
 Puntos de entrada / bloques principales:
 - 07 - Runtime y datos
 - Topologia runtime
-- Componentes runtime
-- Navegador
-- SPA React
-- Express
-- MySQL / MariaDB
-- Storage de media
-- SMTP
-- Configuracion runtime
+- Configuracion
+- Modelo de datos
+- Migraciones
+- Media
+- Realtime, push y jobs
+- Seguridad runtime
+- Hostinger
 ------------------------------------------------------------------------------
 AKZ-DOC:END -->
 # 07 - Runtime y datos
 
-Este documento sigue la misma convencion que el resto de `doc/internal`: la descripcion, los inputs y los outputs se entienden por componente runtime o area de datos, no por fichero individual.
+Este documento explica como corre la app y que datos necesita para mantenerse coherente.
 
 ## Topologia runtime
 
 ```text
 Navegador
-  -> SPA React (Vite build)
-  -> fetchJson
+  -> SPA React / PWA
+  -> fetchJson + cookies same-origin
   -> Express
-  -> MySQL / storage media / SMTP
+  -> MySQL / storage media / SMTP / Web Push
 ```
 
-## Componentes runtime
+Componentes:
 
-### Navegador
-Responsable de:
+- Navegador: UI, cache PWA, service worker, permisos push y preferencias locales no sensibles.
+- SPA React: rutas, guards, estado de sesion en memoria, React Query y formularios.
+- Express: seguridad, validacion, reglas de aplicacion, APIs, media, health checks y fallback SPA.
+- MySQL/MariaDB: usuarios, sesiones, eventos, merch, pedidos, coins, notificaciones y catalogos.
+- Storage de media: imagenes gestionadas fuera de JSON/HTML.
+- SMTP: PIN de alta, reset, activacion y correos transaccionales.
+- Web Push: entrega push opcional sobre notificaciones persistentes.
 
-- cargar la build Vite
-- mantener cookies de sesion same-origin
-- renderizar la SPA
-- almacenar solo preferencias locales no sensibles, como el modo admin o ultima ruta
+## Configuracion
 
-### SPA React
-Responsable de:
+Toda la configuracion debe salir de `server/config/env.js`. Ningun modulo debe leer `process.env` directamente salvo ese fichero.
 
-- orquestar navegacion y guards
-- mantener la sesion hidratada en memoria
-- cachear lecturas con React Query
-- enviar formularios y mutaciones al backend
+Grupos de variables:
 
-### Express
-Responsable de:
+| Grupo | Variables principales |
+| --- | --- |
+| App | `NODE_ENV`, `APP_URL`, `PORT`, `TRUST_PROXY`, `SESSION_COOKIE_NAME` |
+| DB | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SOCKET_PATH`, `DB_SSL_*`, `DBMATE_DATABASE_URL` |
+| Cron/health | `CRON_SECRET` |
+| SMTP | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` |
+| Auth email | `EMAIL_PIN_TTL_MINUTES`, `EMAIL_PIN_MAX_ATTEMPTS`, `EMAIL_PIN_RESEND_COOLDOWN_SECONDS`, `PASSWORD_RESET_TTL_MINUTES` |
+| Media | `MEDIA_STORAGE_DIR`, `MEDIA_PUBLIC_BASE_URL`, `EVENT_MEDIA_RETENTION_DAYS`, `EVENT_MEDIA_CLEANUP_*` |
+| SSE | `EVENT_STREAM_MAX_CONNECTIONS_*`, `EVENT_STREAM_MAX_DURATION_SECONDS` |
+| Notificaciones | `NOTIFICATION_REMINDER_INTERVAL_MINUTES`, `NOTIFICATION_REMINDER_STARTUP_DELAY_SECONDS` |
+| Push | `PUSH_VAPID_SUBJECT`, `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY` |
+| Diagnostico | `EXPOSE_BOOTSTRAP_ERRORS` |
 
-- validar inputs
-- aplicar seguridad transversal
-- ejecutar reglas de aplicacion
-- leer/escribir MySQL
-- materializar media
-- enviar correos
-- servir la SPA compilada y endpoints de salud
+Reglas:
 
-### MySQL / MariaDB
-Responsable de:
+- Si se anade una variable, documentarla aqui y en `.env.example`.
+- Si afecta a produccion, cargarla en hPanel sin borrar las existentes.
+- Para push, las tres VAPID deben estar presentes o push queda desactivado de forma segura.
 
-- persistencia de usuarios, sesiones, legal, eventos, merch y wallet
-- integridad relacional
-- indices y rendimiento del runtime
-- historial de migraciones
-- limpieza conservadora de artefactos legacy sin valor operativo
+## Modelo de datos
 
-### Storage de media
-Responsable de:
+### Auth y usuarios
 
-- almacenar imagenes materializadas desde data URLs o referencias gestionadas
-- desacoplar binarios del HTML/JSON de negocio
-
-### SMTP
-Responsable de:
-
-- entrega de PIN de alta
-- entrega de reset de contrasena
-
-## Configuracion runtime
-
-Toda la configuracion sale de `server/config/env.js`.
-
-Bloques principales:
-
-- app URL, puerto, trust proxy y cookie
-- MySQL por socket o TCP
-- TLS de MySQL en produccion
-- SMTP
-- TTL de PIN y reset
-- limites de realtime y media
-- directorio de storage persistente
-
-## Flujo de datos por dominio
-
-### Auth
-Tablas clave:
+Tablas:
 
 - `users`
 - `roles`
 - `user_roles`
 - `user_sessions`
 - `password_setup_tokens`
+- `password_reset_tokens`
 - `email_verification_codes`
 - `policy_documents`
 - `policy_acceptances`
+- `registration_requests`
 
-Relaciones principales:
+Relaciones:
 
-- un usuario puede tener multiples roles
-- un usuario puede tener multiples sesiones
-- un usuario puede tener multiples tokens de setup/reset a lo largo del tiempo
-- un usuario puede tener multiples aceptaciones legales versionadas
+- Un usuario puede tener multiples roles.
+- Un usuario puede tener multiples sesiones.
+- Tokens de setup/reset y PIN son temporales y no deben reutilizarse.
+- Aceptaciones legales son versionadas.
+- `users.deleted_at` representa baja logica.
+- `users.last_active_at` acelera el directorio admin.
 
-### Events
-Tablas clave:
+### Eventos
+
+Tablas:
 
 - `events`
-- `event_attendances`
-- `event_attendance_pins`
 - `event_runtime_state`
+- `event_attendance_pins`
+- `event_attendances`
 
 Uso:
 
-- `events` guarda el contenido principal
-- `event_attendances` registra la participacion
-- `event_attendance_pins` controla ventanas de check-in
-- `event_runtime_state` permite a consumidores realtime detectar cambios de catalogo
+- `events` contiene datos del evento y alcance.
+- `event_runtime_state` sirve para invalidacion/realtime.
+- `event_attendance_pins` contiene PIN hasheado, expiracion y version.
+- `event_attendances` registra asistencia por usuario/evento.
 
-### Merch
-Tablas clave:
+### Coins y wallet
 
-- `merch_items`
-- `merch_wishlist_entries`
-- `merch_runtime_state`
+Tablas/columnas:
 
-Uso:
-
-- `merch_items` guarda el catalogo editable
-- `merch_wishlist_entries` relaciona usuario y articulo deseado
-- `merch_runtime_state` permite invalidacion ligera o proyecciones futuras
-
-### Wallet
-Tablas clave:
-
+- `users.coin_balance`
 - `user_coin_ledger`
 
 Uso:
 
-- proyectar movimientos y saldo visible al usuario
+- `coin_balance` es proyeccion rapida.
+- `user_coin_ledger` es trazabilidad historica.
+- Motivos actuales: asistencia de evento y pedido merch.
 
-## Datos derivados y denormalizados
+### Merch
 
-Algunas columnas existen para acelerar lecturas operativas:
+Tablas:
 
-- `users.last_active_at`: evita agregar `user_sessions` en cada carga del directorio admin
-- `event_runtime_state.events_version`: invalida consumidores de eventos sin recalcular todo
-- contadores derivados en queries de merch, como `wishlistCount`
-- agregacion puntual de roles por usuario en lecturas admin
+- `merch_items`
+- `merch_wishlist_entries`
+- `merch_runtime_state`
+- `merch_orders`
+- `merch_order_lines`
 
-## Indices y rendimiento
+Uso:
 
-Puntos que ya importan hoy:
+- `merch_items` guarda catalogo editable, variantes, stock e imagenes.
+- `merch_wishlist_entries` relaciona usuario y articulo.
+- `merch_orders` guarda cabecera, estado, timestamps y disputa.
+- `merch_order_lines` congela el snapshot de articulos comprados.
+- `merch_runtime_state` permite invalidacion y evolucion futura.
 
-- busquedas por `email` en auth y verificacion
-- lectura de sesiones por `session_token_hash`
-- lectura del directorio admin por `users.deleted_at`, `full_name` y `last_active_at`
-- catalogos de events y merch por publicacion, orden y fecha
-- wishlist por `user_id` y `item_id`
+### Notificaciones
 
-Regla de mantenimiento:
+Tablas:
 
-- si una lectura empieza a depender de filtros estables de negocio, crear migracion de indice
-- si un indice se vuelve redundante, retirarlo por migracion, no manualmente en BD
+- `notifications`
+- `push_subscriptions`
+- `notification_runtime_state`
+- `notification_push_config`
+
+Uso:
+
+- `notifications` es la fuente persistente de inbox/unread.
+- `push_subscriptions` almacena dispositivos autorizados por usuario.
+- `notification_runtime_state` coordina scheduler y dedupe operativo.
+- `notification_push_config` guarda configuracion publica/estado de push cuando aplica.
+
+### Catalogos normalizados
+
+Tablas:
+
+- `sections`
+- `event_types`
+- `operational_statuses`
+- `merch_order_statuses`
+- `coin_reason_types`
+- `notification_types`
+
+Uso:
+
+- Mantener integridad referencial y evitar literales dispersos.
+- Cualquier catalogo nuevo debe entrar por migracion y, si se comparte con frontend, por `domain/`.
+
+## Migraciones
+
+Fuente de verdad:
+
+- `apps/web/db/migrations`
+
+Comandos:
+
+```powershell
+npm run db:status
+npm run db:migrate
+npm run db:rollback
+npm run db:dump
+```
+
+Reglas:
+
+- No modificar manualmente la BD en produccion salvo intervencion puntual documentada.
+- No editar migraciones ya aplicadas; crear una nueva.
+- Si una columna/tabla es obligatoria para runtime, actualizar `runtimeSchemaValidation.js`.
+- Si cambia un catalogo persistido, revisar los catalogos de `domain/`.
+- `schema.sql` no debe asumirse como fuente de verdad si no se ha regenerado con `dbmate`.
 
 ## Media y persistencia fisica
 
-### Perfil
-- foto y banner de usuario pueden llegar como data URL
-- el backend las materializa y guarda una referencia gestionada
-- la materializacion valida tamano maximo y firma binaria real del archivo
+Entradas posibles:
 
-### Events
-- portada del evento se materializa en storage gestionado
-- existe limpieza programable de media expirada
+- Data URL de imagen.
+- Referencia gestionada `/media/...`.
+- URL valida del propio dominio cuando el schema lo permita.
 
-### Merch
-- las galerias por color se guardan como referencias gestionadas
-- el repositorio limpia archivos reemplazados cuando una edicion cambia la media
+Reglas:
+
+- `server/media/*` valida tipo, firma y tamano.
+- `MEDIA_STORAGE_DIR` debe apuntar a un directorio persistente en produccion.
+- `MEDIA_PUBLIC_BASE_URL` debe mantenerse en `/media` salvo cambio global consciente.
+- Reemplazar foto, banner, portada o galeria debe intentar limpiar la referencia anterior gestionada.
+- La limpieza de portadas de eventos usa variables `EVENT_MEDIA_RETENTION_DAYS` y `EVENT_MEDIA_CLEANUP_*`.
+
+## Realtime, push y jobs
+
+### SSE
+
+- Eventos usan SSE para invalidaciones de agenda/asistencia.
+- Notificaciones usan SSE para refrescar inbox/unread.
+- Los limites viven en `EVENT_STREAM_MAX_CONNECTIONS_*` y `EVENT_STREAM_MAX_DURATION_SECONDS`.
+
+### Push
+
+- Push depende de service worker, permiso del navegador, suscripcion y VAPID.
+- La ausencia de VAPID no rompe la app; solo desactiva push.
+- La notificacion persistente debe crearse aunque el envio push falle.
+- Suscripciones invalidas se revocan para no reintentar indefinidamente.
+
+### Jobs/scheduler
+
+- `notificationSchedulerService.js` crea recordatorios de eventos cuando toca.
+- El arranque puede retrasarse con `NOTIFICATION_REMINDER_STARTUP_DELAY_SECONDS`.
+- La frecuencia se controla con `NOTIFICATION_REMINDER_INTERVAL_MINUTES`.
+- Jobs no deben bloquear el arranque funcional si fallan de forma recuperable.
 
 ## Seguridad runtime
 
-### Sesiones
-- cookie `__Host-*`
-- `HttpOnly`
-- `Secure`
-- `SameSite=Lax`
-- revocacion explicita al hacer logout o reset
+Sesiones:
 
-### Formularios sensibles
-- comprobacion de origen/intencion
-- rate limits
-- errores genericos donde conviene ocultar existencia de cuenta
+- Cookie `HttpOnly`.
+- `Secure` en produccion.
+- `SameSite=Lax`.
+- Hash de token en BD.
+- Revocacion en logout/reset cuando corresponde.
 
-### MySQL
-- pool centralizado
-- TLS activado por configuracion en despliegues TCP
-- validacion de esquema antes de operaciones criticas
+Mutaciones:
 
-## Despliegue y persistencia en Hostinger
+- `requireTrustedOrigin`.
+- Cabecera `X-AKZ-Request`.
+- Rate limits segun endpoint.
+- Validacion con schema.
+- Guards backend por rol.
 
-### Build y runtime
-- la rama de despliegue es `production`
-- Vite genera la SPA compilada
-- Express sirve `dist/` y APIs desde el mismo paquete
+Datos economicos:
 
-### Storage persistente
-- en produccion, `MEDIA_STORAGE_DIR` debe apuntar a un directorio persistente fuera del arbol efimero del release
-- `env.js` calcula un fallback razonable para Hostinger, pero es preferible configurarlo de forma explicita
+- Checkout y movimientos de coins deben ir en transaccion.
+- Saldo y stock se bloquean con `FOR UPDATE`.
+- El backend recalcula precios y totales.
 
-### Base de datos
-- la app depende de MariaDB/MySQL remota en Hostinger
-- el esquema se versiona con migraciones dentro del repo
-- `schema_migrations` es la fuente de verdad de migraciones aplicadas
-- la limpieza de abril de 2026 elimino `login_attempt_counters` vacia y el indice redundante `idx_events_section_scope`, manteniendo intactos los datos heredados que aun existen fuera del runtime activo
+MySQL:
+
+- Pool centralizado.
+- TLS configurable.
+- Cuenta runtime idealmente sin permisos DDL.
+- Cuenta de migraciones separada para `dbmate` cuando sea posible.
+
+## Hostinger
+
+Configuracion esperada:
+
+- Preset: `Express`
+- Rama: `production`
+- Node.js: `22.x`
+- Directorio raiz: `apps/web`
+- Entry point: `server.js`
+- Package manager: `npm`
+
+Despliegue:
+
+1. Hostinger instala dependencias.
+2. `postinstall` ejecuta `scripts/deploy-prepare.js`.
+3. En produccion, se aplican migraciones pendientes.
+4. Se ejecuta `npm run build`.
+5. Express sirve APIs, media y SPA.
+
+Validacion posterior:
+
+- `GET /health`
+- `GET /health/db` con `x-internal-health-secret`
+- `GET /health/media` con `x-internal-health-secret`
+- Login y navegacion a eventos.
+- Tienda, carrito y pedidos si el cambio toca merch.
+- Panel admin si el cambio toca usuarios/roles.
+- Notificaciones y service worker si el cambio toca push/SSE.
 
 ## Checklist de cambios que toquen datos
 
-1. crear migracion nueva en `db/migrations/`
-2. reflejar el estado en `db/schema.sql` si el flujo del equipo lo requiere
-3. actualizar validacion runtime si cambian columnas criticas
-4. revisar repositorios afectados
-5. ejecutar tests, build y `arch:check`
+1. Crear migracion nueva.
+2. Revisar indices y claves foraneas.
+3. Actualizar validacion runtime.
+4. Ajustar repositorios y tests.
+5. Actualizar contratos en `doc/internal/09_contratos_internos.md`.
+6. Ejecutar `npm run arch:check`, `npm run build` y `npm run test:server`.

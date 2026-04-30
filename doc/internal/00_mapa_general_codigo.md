@@ -2,198 +2,197 @@
 ------------------------------------------------------------------------------
 Archivo: doc/internal/00_mapa_general_codigo.md
 Modulo principal: doc/internal
-Rol del fichero: Mapa maestro de arquitectura y punto de entrada recomendado para entender la estructura actual del proyecto desde negocio, frontend, backend y runtime.
+Rol del fichero: Mapa maestro de arquitectura y fronteras del codigo vivo.
 Version: prebeta 0.1.0
 Responsable: Jorge Pintado Vega
-Ultima modificacion: 2026-04-13
+Ultima modificacion: 2026-04-29
 
 Referencias directas:
-- doc/internal/00_mapa_general_codigo.md
+- apps/web/scripts/check-architecture.js
+- doc/internal/01_frontend_modulos_y_ficheros.md
+- doc/internal/02_backend_modulos_y_ficheros.md
+- doc/internal/09_contratos_internos.md
 
 Puntos de entrada / bloques principales:
-- 00 - Mapa general del codigo
 - Vista de alto nivel
-- Principio rector: screaming architecture
-- Convencion documental por modulo
-- Estructura actual resumida
+- Screaming architecture
+- Estructura actual
 - Capas y fronteras
-- `domain/`
-- `src/`
-- `server/`
-- `db/`
+- Guardrails
 ------------------------------------------------------------------------------
 AKZ-DOC:END -->
 # 00 - Mapa general del codigo
 
 ## Vista de alto nivel
 
-La aplicacion vive en `apps/web` y esta organizada para que el arbol grite negocio antes que tecnologia. Las carpetas principales son:
+La aplicacion vive en `apps/web` y esta organizada para que el arbol grite negocio antes que tecnologia.
 
-- `domain/`: reglas y catalogos compartidos entre frontend y backend
-- `src/`: SPA React organizada por dominios funcionales
-- `server/`: backend Express organizado por subdominios y capacidades transversales
-- `db/`: migraciones y esquema SQL
-- `scripts/`: automatismos operativos de la app
-- `doc/`: documentacion funcional, tecnica y operativa
+```text
+apps/web/
+  db/                 Migraciones dbmate y snapshot SQL.
+  domain/             Contratos puros compartidos por frontend y backend.
+  public/             Assets publicos, iconos, manifest y recursos PWA.
+  scripts/            Automatismos operativos del paquete web.
+  server/             Backend Express por dominios e infraestructura.
+  src/                SPA React por dominios visibles de producto.
+  server.js           Entrypoint Node para Hostinger y local.
+  vite.config.js      Vite, PWA, chunks y proxy local.
+```
 
-## Principio rector: screaming architecture
+El stack real es:
 
-La regla de ubicacion es simple:
+- React 19 + React Router 7 + React Query.
+- Vite 7 + `vite-plugin-pwa`.
+- Express 5.
+- MySQL/MariaDB con `mysql2`.
+- Zod para contratos de entrada.
+- `web-push` para push browser.
+- `dbmate` mediante wrapper de scripts.
 
-- si una pieza pertenece a un dominio de negocio, vive dentro de ese dominio
-- si es transversal y no pertenece a un dominio concreto, puede vivir en `shared`, `app`, `config`, `db`, `http` o `security`
-- `server/` nunca depende de `src/`
-- `domain/` no depende ni de `src/` ni de `server/`
-- las vistas admin de un dominio viven en ese dominio, no en una carpeta tecnica generica
-- `server/auth` ya no mantiene wrappers raiz de compatibilidad; cada pieza vive en `authorization`, `session`, `signup`, `password-reset` o `shared`
+## Screaming architecture
 
-## Convencion documental por modulo
+Reglas de ubicacion:
 
-La documentacion interna sigue ahora este criterio:
+- Si la pieza pertenece a un dominio, vive dentro de ese dominio.
+- Si es transversal, vive en `shared`, `app`, `config`, `db`, `http`, `media` o `security`.
+- `domain/` es puro: no importa React, Express, MySQL, mail, push ni runtime.
+- `server/` nunca importa `src/`.
+- `src/` nunca importa `server/`.
+- `src/shared` solo importa otras piezas de `src/shared`.
+- Las vistas admin de un dominio viven en ese dominio: `auth/admin`, `events/admin`, `merch/admin`.
+- `workspace` coordina paneles internos, pero no debe absorber reglas de negocio de usuarios, eventos o merch.
 
-- `descripcion`, `inputs principales` y `outputs principales` se escriben por modulo o submodulo
-- los contratos del frontend viven en [01 - Frontend: modulos y ficheros](./01_frontend_modulos_y_ficheros.md)
-- los contratos del backend viven en [02 - Backend: modulos y ficheros](./02_backend_modulos_y_ficheros.md)
-- los contratos del runtime y datos viven en [07 - Runtime y datos](./07_runtime_y_datos.md)
-- las cabeceras de fichero solo deben orientar sobre modulo, rol y referencias, no sustituir la documentacion de modulo
+Estas reglas estan automatizadas en `apps/web/scripts/check-architecture.js`.
 
 ## Estructura actual resumida
 
 ```text
 apps/web/
-  db/
-    migrations/
-    schema.sql
   domain/
-    access/
-    events/
-    merch/
-    organization/
-  public/
-  scripts/
+    access/           Roles, permisos y helpers RBAC puros.
+    events/           Catalogo de eventos y politica de PIN.
+    merch/            Catalogos, modelo y estados de pedido.
+    organization/     Secciones y alcances.
   server/
     auth/
-      authorization/
-      password-reset/
-      session/
-      shared/
-      signup/
-    config/
-    db/
-    events/
-    http/
-    media/
-    merch/
-    notifications/
-    security/
-    wallet/
+      authorization/  Guards, catalogo de roles y bootstrap.
+      password-reset/ Seguridad de passwords y secretos.
+      session/        Login, logout, perfil propio y admin users.
+      shared/         Politicas y normalizacion comunes.
+      signup/         Alta por PIN y aceptaciones legales.
+    config/           Env validado.
+    db/               Pool y validacion runtime de esquema.
+    events/           Eventos, asistencia, realtime y media.
+    http/             Registro de rutas, health, SPA y errores.
+    media/            Storage de imagenes gestionadas.
+    merch/            Catalogo, wishlist, pedidos, stock y disputas.
+    notifications/    Inbox, SSE, push, email y scheduler.
+    profile/          Actividad y proyecciones del perfil.
+    security/         Headers, origen, rate limits, red y no-store.
+    wallet/           Saldo y ledger de coins.
   src/
-    app/
-    auth/
-      admin/
-    events/
-      admin/
-    merch/
-      admin/
-    workspace/
-    profile/
-    settings/
-    shared/
-  .env.example
-  index.html
-  server.js
-  vite.config.js
+    app/              Router, providers, shell y modo admin.
+    auth/             Acceso, sesion, perfil base y admin users.
+    events/           Agenda, detalle, asistencia y admin events.
+    legal/            Paginas y dialogos legales.
+    merch/            Tienda, carrito, pedidos y admin merch.
+    notifications/    Centro de avisos, queries, SSE y push.
+    profile/          Perfil del usuario.
+    service-worker/   Push handler y runtime PWA.
+    settings/         Ajustes, sesiones y preferencias.
+    shared/           UI, hooks, API, secciones y estilos.
+    wallet/           Vista de wallet propia.
+    workspace/        Paneles admin, grupo y seccion.
 ```
 
 ## Capas y fronteras
 
 ### `domain/`
 
-Aqui viven los contratos compartidos que no deben depender del runtime:
+Contratos compartidos sin dependencias de runtime:
 
-- `domain/access/roleAccess.js`: conjuntos de roles y helpers RBAC compartidos
-- `domain/events/eventCatalog.js`: catalogo funcional de tipos de evento
-- `domain/merch/*`: modelo canonico de tienda y ayudas de normalizacion
-- `domain/organization/sectionCatalog.js`: secciones y etiquetas organizativas
+- `domain/access/roleAccess.js`
+- `domain/events/eventCatalog.js`
+- `domain/events/eventAttendancePolicy.js`
+- `domain/merch/merchCatalog.js`
+- `domain/merch/merchModel.js`
+- `domain/merch/merchOrders.js`
+- `domain/organization/sectionCatalog.js`
 
 ### `src/`
 
-Es la SPA completa. Los modulos principales se documentan en `doc/internal/01_frontend_modulos_y_ficheros.md`.
+SPA React. Patron normal:
 
-Patrones internos:
+```text
+Page -> hooks -> api -> shared/api/fetchJson -> backend
+```
 
-- `pages/`: entradas de ruta o pantallas completas
-- `components/`: UI reutilizable del dominio
-- `hooks/`: queries, mutaciones y estado reutilizable
-- `api/`: llamadas HTTP del dominio
-- `utils/`: presentacion, formateo o helpers locales
-- `admin/`: superficie de backoffice de ese dominio cuando existe
-- rutas secundarias y paneles cargan en diferido desde `src/app/router.jsx` para contener mejor el peso inicial
+Rutas principales:
+
+- `/` agenda de eventos.
+- `/eventos/:eventId` detalle de evento.
+- `/tienda`, `/tienda/:itemId`, `/tienda/pedidos`.
+- `/perfil`, `/wallet`, `/perfil/ajustes`.
+- `/panel/admin`, `/panel/admin/usuarios`.
+- `/panel/eventos`, `/panel/eventos/nuevo`, `/panel/eventos/:eventId/editar`.
+- `/panel/merch`, `/panel/merch/nuevo`, `/panel/merch/:itemId/editar`.
+- `/panel/grupo`, `/panel/seccion`.
+- `/legal/:documentId`, `/acceso`, `/activar`, `/recuperar`.
 
 ### `server/`
 
-Es el backend Express. Sus modulos y submodulos se documentan en `doc/internal/02_backend_modulos_y_ficheros.md`.
+Backend Express. Patron normal:
 
-Se reparte en dos tipos de carpetas:
+```text
+Route -> Schema -> Repository/Service -> MySQL / media / email / push
+```
 
-- carpetas de dominio: `auth`, `events`, `merch`, `wallet`
-- carpetas transversales: `config`, `db`, `http`, `media`, `notifications`, `security`
+Los routers se montan en `server/http/registerDomainRoutes.js`.
 
-En `auth/`, la regla ya es estricta: no dejar ficheros puente en raiz que oculten el subdominio real.
+- `/auth/*`: sesion, signup, reset y flujo legacy/manual.
+- `/api/events/*`: eventos, asistencia, PIN y stream.
+- `/api/merch/*`: catalogo, wishlist, pedidos y backoffice merch.
+- `/api/notifications/*`: inbox, SSE, push config y suscripciones.
+- `/api/profile/*`: actividad/proyecciones de perfil.
+- `/api/wallet/*`: saldo y ledger.
+- `/health*`: salud publica e interna.
 
 ### `db/`
 
-Persistencia versionada por migraciones y esquema consolidado. El comportamiento runtime derivado se describe en `doc/internal/07_runtime_y_datos.md`.
+La fuente de verdad son las migraciones en `db/migrations`. `db/schema.sql` existe para snapshot/dump, pero no debe asumirse actualizado si no se regenera explicitamente.
 
-### `doc/`
+### `public/`
 
-Memoria tecnica del proyecto. `doc/internal/` es la parte pegada al codigo vivo; `doc/v1/` conserva la trazabilidad funcional y de entregas.
+Contiene assets publicos realmente usados por la app:
 
-## Resumen rapido de modulos
+- `public/icons/*`: logo, favicons y PWA icons.
+- `public/img/*`: fondos de auth y eventos.
+- `manifest.webmanifest` se genera en build PWA.
 
-### Frontend
+## Donde tocar segun el cambio
 
-- `src/app`: bootstrap, router, providers y shell autenticado
-- `src/auth`: sesion, acceso publico y backoffice de usuarios
-- `src/events`: agenda, detalle, asistencia y admin de eventos
-- `src/merch`: catalogo, detalle, wishlist y admin de tienda
-- `src/profile`: experiencia del usuario autenticado
-- `src/settings`: ajustes propios
-- `src/workspace`: carcasa interna transversal
-- `src/shared`: infraestructura comun de UI, hooks y transporte
-
-### Backend
-
-- `server/config`: fuente unica de configuracion runtime
-- `server/db`: pool MySQL y validacion de esquema
-- `server/http`: composicion HTTP de Express
-- `server/security`: cabeceras, origen, rate limits y diagnostico
-- `server/auth/*`: autorizacion, sesion, signup y piezas comunes
-- `server/events`: persistencia, asistencia, realtime y media del dominio eventos
-- `server/merch`: catalogo, stock, wishlist e imagenes de merch
-- `server/media`: almacenamiento y referencias de imagen
-- `server/notifications`: correos transaccionales
-- `server/wallet`: proyeccion actual de saldo y movimientos
-
-## Donde tocar segun el tipo de cambio
-
-- reglas de roles o permisos: `domain/access/` y `server/auth/authorization/`
-- login, sesiones, perfil, admin de usuarios: `src/auth/` y `server/auth/session/`
-- alta por PIN y legal: `src/auth/` y `server/auth/signup/`
-- eventos publicos o admin: `src/events/` y `server/events/`
-- tienda, wishlist y stock: `src/merch/` y `server/merch/`
-- shell, navegacion y modo admin: `src/app/` y `src/workspace/`
-- configuracion runtime: `server/config/env.js`
-- seguridad transversal: `server/security/`
-- validacion, materializacion y limpieza de imagenes: `server/media/`
-- base de datos: `db/migrations/`, `server/db/`, `runtimeSchemaValidation.js`
+| Cambio | Frontend | Backend / dominio |
+| --- | --- | --- |
+| Roles/permisos | `src/shared/auth`, guards de ruta | `domain/access`, `server/auth/authorization` |
+| Login/sesion/reset | `src/auth` | `server/auth/session`, `server/auth/password-reset` |
+| Alta por PIN | `src/auth` | `server/auth/signup`, `server/notifications/emailSender.js` |
+| Admin usuarios | `src/auth/admin` | `server/auth/session` |
+| Eventos | `src/events` | `domain/events`, `server/events` |
+| Merch/catalogo | `src/merch` | `domain/merch`, `server/merch/merchRepository.js` |
+| Pedidos merch | `src/merch/pages`, `src/merch/hooks` | `server/merch/merchOrderRepository.js` |
+| Wallet/coins | `src/wallet` | `server/wallet`, ledger SQL |
+| Notificaciones | `src/notifications`, `src/service-worker` | `server/notifications` |
+| Panel grupo/seccion | `src/workspace` | queries de eventos/perfil segun dominio |
+| UI global | `src/shared/styles`, `src/shared/components` | no aplica salvo contratos de datos |
+| Runtime/env | no aplica | `server/config/env.js` |
+| BD | no aplica | `db/migrations`, `server/db/runtimeSchemaValidation.js` |
 
 ## Guardrails importantes
 
-- no importar `server/*` desde `src/*`
-- no colocar logica de dominio nueva en `src/workspace/` si pertenece a `auth`, `events` o `merch`
-- no leer `process.env` fuera de `server/config/env.js`
-- no abrir conexiones MySQL fuera de `server/db/pool.js`
-- no duplicar catalogos si ya existen en `domain/`
-- no reintroducir wrappers legacy en `server/auth/`
-- ejecutar `npm run arch:check` cuando cambie estructura
+- Ejecutar `npm run arch:check` despues de mover archivos o crear imports entre dominios.
+- Ejecutar `npm run build` despues de cambios frontend o PWA.
+- Ejecutar `npm run test:server` despues de cambios backend, migraciones o contratos compartidos.
+- No crear tablas desde runtime; usar migraciones.
+- No confiar en datos de cliente para saldo, stock, roles o permisos.
+- No poner secretos en `.env.example`, documentacion o commits.
+- No commitear temporales, builds locales, logs ni dumps.

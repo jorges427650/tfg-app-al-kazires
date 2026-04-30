@@ -35,6 +35,7 @@ import {
 import { isGroupEmail } from "../authPolicy.js";
 
 const AuthContext = createContext(null);
+const SESSION_HEARTBEAT_INTERVAL_MS = 60_000;
 
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
@@ -68,6 +69,48 @@ export function AuthProvider({ children }) {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!session?.userId) {
+      return undefined;
+    }
+
+    let isMounted = true;
+
+    async function refreshVisibleSessionHeartbeat() {
+      if (document.visibilityState !== "visible") {
+        return;
+      }
+
+      try {
+        const result = await fetchCurrentSession();
+
+        if (isMounted) {
+          setSession(result.data.session);
+        }
+      } catch {
+        // A heartbeat should never interrupt someone because of a transient network blip.
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState === "visible") {
+        void refreshVisibleSessionHeartbeat();
+      }
+    }
+
+    const heartbeatId = window.setInterval(
+      refreshVisibleSessionHeartbeat,
+      SESSION_HEARTBEAT_INTERVAL_MS
+    );
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(heartbeatId);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [session?.userId]);
 
   // This memoized object is the public auth contract consumed by pages, forms,
   // guards and admin tools across the SPA.

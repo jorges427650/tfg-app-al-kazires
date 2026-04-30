@@ -15,13 +15,22 @@
  * - Definiciones principales del archivo
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { tmpdir } from "node:os";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_MANAGED_IMAGE_BYTES,
+  deleteManagedMediaFile,
   estimateDecodedImageBytes,
-  isSupportedManagedImageBuffer
+  findManagedMediaFilePath,
+  isSupportedManagedImageBuffer,
+  storeImageDataUrl
 } from "./mediaStorage.js";
+
+const TINY_PNG_DATA_URL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
 
 test("estimateDecodedImageBytes returns the decoded payload length", () => {
   const payload = Buffer.from("hola").toString("base64");
@@ -58,4 +67,52 @@ test("isSupportedManagedImageBuffer rejects payloads that do not match the decla
 
 test("the managed image size limit stays below the JSON request ceiling", () => {
   assert.ok(MAX_MANAGED_IMAGE_BYTES < 768 * 1024);
+});
+
+test("findManagedMediaFilePath falls back to the legacy storage directory when needed", async () => {
+  const tempRootDir = mkdtempSync(path.join(tmpdir(), "akz-media-storage-"));
+  const primaryStorageDir = path.join(tempRootDir, "primary");
+  const fallbackStorageDir = path.join(tempRootDir, "fallback");
+  const fallbackFilePath = path.join(fallbackStorageDir, "events", "covers", "legacy.webp");
+
+  try {
+    mkdirSync(path.dirname(fallbackFilePath), { recursive: true });
+    writeFileSync(fallbackFilePath, Buffer.from("legacy"));
+
+    const resolvedPath = await findManagedMediaFilePath("/media/events/covers/legacy.webp", {
+      storageDir: primaryStorageDir,
+      fallbackStorageDir
+    });
+
+    assert.equal(resolvedPath, fallbackFilePath);
+  } finally {
+    rmSync(tempRootDir, { recursive: true, force: true });
+  }
+});
+
+test("storeImageDataUrl can write to a deterministic managed media slot", async () => {
+  const storedReferences = [];
+
+  try {
+    const firstReference = await storeImageDataUrl({
+      dataUrl: TINY_PNG_DATA_URL,
+      category: "tests/slots",
+      fileNameBase: "user-123"
+    });
+    storedReferences.push(firstReference);
+
+    const secondReference = await storeImageDataUrl({
+      dataUrl: TINY_PNG_DATA_URL,
+      category: "tests/slots",
+      fileNameBase: "user-123"
+    });
+    storedReferences.push(secondReference);
+
+    assert.equal(firstReference, "/media/tests/slots/user-123.png");
+    assert.equal(secondReference, firstReference);
+    assert.ok(await findManagedMediaFilePath(firstReference));
+  } finally {
+    await Promise.all(storedReferences.map((reference) => deleteManagedMediaFile(reference)));
+    await deleteManagedMediaFile("/media/tests/slots/user-123.png");
+  }
 });

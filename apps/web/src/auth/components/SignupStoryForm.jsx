@@ -5,10 +5,11 @@
  * Rol del fichero: Componente React reutilizable del dominio auth frontend. Encapsula la UI y la interaccion principal asociada a signup story form.
  * Version: prebeta 0.1.0
  * Responsable: Jorge Pintado Vega
- * Ultima modificacion: 2026-04-13
+ * Ultima modificacion: 2026-04-22
  *
  * Referencias directas:
  * - doc/internal/README.md
+ * - apps/web/src/legal/components/LegalDocumentDialog.jsx
  * - apps/web/src/auth/components/ProfilePhotoCropper.jsx
  * - apps/web/src/auth/authPolicy.js
  * - apps/web/src/auth/utils/profilePhoto.js
@@ -21,7 +22,7 @@
  * AKZ-DOC:END */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { LegalDocumentDialog } from "../../legal/components/LegalDocumentDialog.jsx";
 import { ProfilePhotoCropper } from "./ProfilePhotoCropper.jsx";
 import { PROFILE_PHOTO_ACCEPT, PUBLIC_SIGNUP_SECTION_OPTIONS } from "../authPolicy.js";
 import { validateProfilePhotoFile } from "../utils/profilePhoto.js";
@@ -31,44 +32,56 @@ import { readFileAsDataUrl } from "../../shared/utils/imageEncoding.js";
 const signupSteps = [
   {
     key: "fullName",
+    shortLabel: "Identificación",
     eyebrow: "Paso 1 de 6",
     title: "¿Cómo te llamas?",
     description: "Usaremos tu nombre real para identificar tu cuenta dentro del grupo.",
+    trustNote: "Usamos tu nombre únicamente dentro de la plataforma para que el equipo pueda reconocerte.",
     fields: ["fullName"]
   },
   {
     key: "email",
+    shortLabel: "Contacto",
     eyebrow: "Paso 2 de 6",
     title: "¿Cuál es tu correo del grupo?",
     description: "Solo aceptamos correos terminados en @al-kazires.org.",
+    trustNote: "Usaremos tu correo del grupo para validar el acceso, enviarte el PIN y mantener tu cuenta vinculada al equipo.",
     fields: ["email"]
   },
   {
     key: "section",
+    shortLabel: "Sección",
     eyebrow: "Paso 3 de 6",
-    title: "¿En qué sección estás?",
-    description: "Selecciona la sección educativa con la que trabajas habitualmente.",
+    title: "¿De qué sección eres scouter?",
+    description: "Elige la sección en la que trabajas como scouter. La usaremos para mostrarte la agenda y los paneles que correspondan.",
+    trustNote: "Tu sección nos ayuda a mostrarte información relevante y a preparar permisos más precisos para eventos internos.",
     fields: ["section"]
   },
   {
     key: "birthDate",
+    shortLabel: "Datos",
     eyebrow: "Paso 4 de 6",
     title: "¿Cuál es tu fecha de nacimiento?",
     description: "La usamos para completar tu perfil y calcular automáticamente la edad.",
+    trustNote: "La fecha se usa como dato interno de identificación y ayuda a evitar confusiones entre perfiles parecidos.",
     fields: ["birthDate"]
   },
   {
     key: "photo",
+    shortLabel: "Foto",
     eyebrow: "Paso 5 de 6",
     title: "¿Quieres poner una foto de perfil?",
     description: "Es opcional. Si la subes, podrás recortarla y ajustarla antes de guardarla.",
+    trustNote: "La foto es opcional y solo se muestra dentro de la app para que el equipo pueda reconocerte mejor.",
     fields: []
   },
   {
     key: "legalAccepted",
+    shortLabel: "Revisión",
     eyebrow: "Paso 6 de 6",
     title: "Ya casi está",
     description: "Confirma la información legal para que podamos enviarte el PIN de verificación.",
+    trustNote: "Puedes revisar privacidad, términos y protección de datos antes de enviar el PIN de verificación.",
     fields: ["legalAccepted"]
   }
 ];
@@ -81,6 +94,7 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
   const [stepIndex, setStepIndex] = useState(0);
   const [cropSource, setCropSource] = useState(null);
   const [photoError, setPhotoError] = useState("");
+  const [activeLegalDocumentId, setActiveLegalDocumentId] = useState(null);
   const photoInputRef = useRef(null);
 
   const {
@@ -276,9 +290,12 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                   {signupSteps.map((step, index) => (
                     <span
                       key={step.key}
-                      className={`signup-story-progress-dot ${index <= stepIndex ? "signup-story-progress-dot-active" : ""}`}
+                      className={`signup-story-progress-step ${index <= stepIndex ? "signup-story-progress-step-active" : ""}`}
                       aria-hidden="true"
-                    />
+                    >
+                      <span className="signup-story-progress-number">{index + 1}</span>
+                      <span className="signup-story-progress-label">{step.shortLabel}</span>
+                    </span>
                   ))}
                 </div>
               </div>
@@ -298,7 +315,7 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                     className="field-input signup-story-input"
                     type="text"
                     autoComplete="name"
-                    placeholder="Nombre completo"
+                    placeholder="Ej. Juan Pérez García"
                     aria-invalid={Boolean(errors.fullName)}
                     aria-describedby={errors.fullName ? "signup-fullname-error" : undefined}
                     {...register("fullName", {
@@ -354,7 +371,7 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
             {currentStep.key === "section" ? (
               <div className="field-group signup-story-field-group">
                 <label className="field-label" htmlFor="signup-section-story">
-                  Sección
+                  Sección como scouter
                 </label>
                 <div className="field-shell">
                   <select
@@ -363,10 +380,10 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                     defaultValue=""
                     aria-invalid={Boolean(errors.section)}
                     aria-describedby={errors.section ? "signup-section-error" : undefined}
-                    {...register("section", { required: "Selecciona una sección." })}
+                    {...register("section", { required: "Selecciona la sección de la que eres scouter." })}
                   >
                     <option value="" disabled>
-                      Selecciona una opción
+                      Selecciona tu sección de scouter
                     </option>
                     {PUBLIC_SIGNUP_SECTION_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -413,7 +430,14 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
               <div className="signup-story-photo-step">
                 <div className="signup-photo-preview-shell">
                   {profilePhotoDataUrl ? (
-                    <img className="signup-photo-preview" src={profilePhotoDataUrl} alt="Vista previa de la foto de perfil" />
+                    <img
+                      className="signup-photo-preview"
+                      src={profilePhotoDataUrl}
+                      alt="Vista previa de la foto de perfil"
+                      decoding="async"
+                      width="256"
+                      height="256"
+                    />
                   ) : (
                     <InitialsAvatar className="signup-photo-placeholder" fullName={summaryMap.fullName} />
                   )}
@@ -479,7 +503,7 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                     <dd>{summaryMap.email || "Sin completar"}</dd>
                   </div>
                   <div>
-                      <dt>Sección</dt>
+                      <dt>Sección como scouter</dt>
                     <dd>
                       {PUBLIC_SIGNUP_SECTION_OPTIONS.find((option) => option.value === summaryMap.section)?.label ||
                         "Sin completar"}
@@ -502,17 +526,41 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                   />
                   <span>
                     Acepto{" "}
-                    <Link className="text-link" to="/legal/privacidad">
+                    <button
+                      type="button"
+                      className="text-link text-link-button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setActiveLegalDocumentId("privacidad");
+                      }}
+                    >
                       privacidad
-                    </Link>
+                    </button>
                     ,{" "}
-                    <Link className="text-link" to="/legal/terminos">
+                    <button
+                      type="button"
+                      className="text-link text-link-button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setActiveLegalDocumentId("terminos");
+                      }}
+                    >
                       términos
-                    </Link>{" "}
+                    </button>{" "}
                     y{" "}
-                    <Link className="text-link" to="/legal/proteccion-datos">
+                    <button
+                      type="button"
+                      className="text-link text-link-button"
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        setActiveLegalDocumentId("proteccion-datos");
+                      }}
+                    >
                       protección de datos
-                    </Link>
+                    </button>
                     .
                   </span>
                 </label>
@@ -522,6 +570,15 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
                   </p>
                 ) : null}
               </div>
+            ) : null}
+
+            {currentStep.trustNote ? (
+              <p className="signup-story-trust-note">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M12 3 5.5 5.8v5.1c0 4.1 2.6 7.9 6.5 9.1 3.9-1.2 6.5-5 6.5-9.1V5.8L12 3Z" />
+                </svg>
+                <span>{currentStep.trustNote}</span>
+              </p>
             ) : null}
           </div>
         </div>
@@ -537,7 +594,7 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
 
           {stepIndex < signupSteps.length - 1 ? (
             <button type="button" className="button button-primary" onClick={goNextStep}>
-              Siguiente
+              Siguiente →
             </button>
           ) : (
             <button className="button button-primary" type="submit" disabled={isSubmitting}>
@@ -550,6 +607,12 @@ export function SignupStoryForm({ submitSignupRequest, setStatus, onSignupResolv
       {cropSource ? (
         <ProfilePhotoCropper source={cropSource} onCancel={handleCropCancel} onConfirm={handleCropConfirm} />
       ) : null}
+
+      <LegalDocumentDialog
+        documentId={activeLegalDocumentId}
+        open={Boolean(activeLegalDocumentId)}
+        onClose={() => setActiveLegalDocumentId(null)}
+      />
     </>
   );
 }

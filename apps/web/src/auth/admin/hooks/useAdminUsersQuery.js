@@ -25,6 +25,7 @@ export function useAdminUsersQuery(limit = 100, enabled = true) {
     queryKey: adminUsersQueryKeys.list(limit),
     queryFn: () => listAdminUsers(limit),
     staleTime: 20_000,
+    refetchInterval: enabled ? 60_000 : false,
     enabled
   });
 }

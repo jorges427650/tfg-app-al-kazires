@@ -55,6 +55,33 @@ test("createMerchItemSchema accepts a coherent merch payload", () => {
   assert.equal(payload.inventoryEntries.length, 2);
 });
 
+test("createMerchItemSchema accepts the preferred merch size catalog", () => {
+  const preferredSizes = [
+    "3/4 años",
+    "5/6 años",
+    "7/8 años",
+    "9/10 años",
+    "11/12 años",
+    "XXS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+  ];
+  const payload = createValidMerchPayload();
+  payload.sizes = preferredSizes;
+  payload.defaultSize = "3/4 años";
+  payload.inventoryEntries = [{ colorId: "granate-grupo", size: "3/4 años", quantity: 2 }];
+
+  const parsedPayload = createMerchItemSchema.parse(payload);
+
+  assert.deepEqual(parsedPayload.sizes, preferredSizes);
+  assert.equal(parsedPayload.defaultSize, "3/4 años");
+});
+
 test("createMerchItemSchema rejects inventory rows that reference an unknown color", () => {
   const invalidPayload = createValidMerchPayload();
   invalidPayload.inventoryEntries = [{ colorId: "missing-color", size: "M", quantity: 2 }];

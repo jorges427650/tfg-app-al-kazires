@@ -14,6 +14,8 @@
  * - apps/web/server/auth/signup/registrationRequestRoutes.js
  * - apps/web/server/events/eventRoutes.js
  * - apps/web/server/merch/merchRoutes.js
+ * - apps/web/server/profile/profileRoutes.js
+ * - apps/web/server/wallet/walletRoutes.js
  * - apps/web/server/security/noStore.js
  * - apps/web/server/security/requestOrigin.js
  *
@@ -26,6 +28,9 @@ import { emailVerificationRouter } from "../auth/signup/emailVerificationRoutes.
 import { registrationRequestRouter } from "../auth/signup/registrationRequestRoutes.js";
 import { eventRouter } from "../events/eventRoutes.js";
 import { merchRouter } from "../merch/merchRoutes.js";
+import { notificationRouter } from "../notifications/notificationRoutes.js";
+import { profileRouter } from "../profile/profileRoutes.js";
+import { walletRouter } from "../wallet/walletRoutes.js";
 import { applyNoStoreHeaders } from "../security/noStore.js";
 import { requireTrustedOrigin } from "../security/requestOrigin.js";
 
@@ -40,6 +45,9 @@ export function registerDomainRoutes(app) {
   app.use("/api", requireTrustedOrigin);
   app.use("/api", eventRouter);
   app.use("/api", merchRouter);
+  app.use("/api", notificationRouter);
+  app.use("/api", profileRouter);
+  app.use("/api", walletRouter);
 
   app.use("/auth", (_req, res) => {
     res.status(404).json({

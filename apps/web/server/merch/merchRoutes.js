@@ -45,9 +45,20 @@ import {
   updateMerchItem
 } from "./merchRepository.js";
 import {
+  createMerchOrder,
+  listManageableMerchOrders,
+  listOwnMerchOrders,
+  openMerchOrderDispute,
+  updateMerchOrderStatus
+} from "./merchOrderRepository.js";
+import {
+  createMerchOrderDisputeSchema,
+  createMerchOrderSchema,
   createMerchItemSchema,
   merchItemParamsSchema,
+  merchOrderParamsSchema,
   merchWishlistParamsSchema,
+  updateMerchOrderStatusSchema,
   updateMerchItemSchema
 } from "./merchSchema.js";
 
@@ -150,6 +161,119 @@ merchRouter.delete(
       sendJson(res, {
         message: "Articulo retirado de la lista de deseos.",
         data: result
+      });
+    }
+  )
+);
+
+merchRouter.get(
+  "/merch/orders",
+  createRouteHandler(
+    {
+      fallbackCode: "MERCH_ORDER_LIST_ERROR",
+      fallbackMessage: "No se pudo recuperar el seguimiento de pedidos."
+    },
+    async (req, res) => {
+      const orders = await listOwnMerchOrders(req.authSession);
+
+      sendJson(res, {
+        data: {
+          orders
+        }
+      });
+    }
+  )
+);
+
+merchRouter.post(
+  "/merch/orders",
+  createRouteHandler(
+    {
+      fallbackCode: "MERCH_ORDER_CREATE_ERROR",
+      fallbackMessage: "No se pudo preparar el pedido.",
+      validationMessage: "Revisa las prendas del pedido."
+    },
+    async (req, res) => {
+      const payload = createMerchOrderSchema.parse(req.body ?? {});
+      const order = await createMerchOrder(req.authSession, payload);
+
+      sendJson(res, {
+        status: 201,
+        message: "Pedido recibido correctamente.",
+        data: {
+          order
+        }
+      });
+    }
+  )
+);
+
+merchRouter.post(
+  "/merch/orders/:orderId/dispute",
+  createRouteHandler(
+    {
+      fallbackCode: "MERCH_ORDER_DISPUTE_ERROR",
+      fallbackMessage: "No se pudo abrir la disputa o devolucion.",
+      validationMessage: "Revisa el motivo de la disputa."
+    },
+    async (req, res) => {
+      const params = merchOrderParamsSchema.parse(req.params ?? {});
+      const payload = createMerchOrderDisputeSchema.parse(req.body ?? {});
+      const order = await openMerchOrderDispute(req.authSession, params.orderId, payload.reason);
+
+      sendJson(res, {
+        message: "Disputa o devolucion abierta correctamente.",
+        data: {
+          order
+        }
+      });
+    }
+  )
+);
+
+merchRouter.get(
+  "/merch/admin/orders",
+  requireRole(MERCH_MANAGER_ROLE_CODES),
+  createRouteHandler(
+    {
+      fallbackCode: "MERCH_ADMIN_ORDER_LIST_ERROR",
+      fallbackMessage: "No se pudo recuperar la gestion de pedidos."
+    },
+    async (_req, res) => {
+      const orders = await listManageableMerchOrders();
+
+      sendJson(res, {
+        data: {
+          orders
+        }
+      });
+    }
+  )
+);
+
+merchRouter.patch(
+  "/merch/admin/orders/:orderId/status",
+  requireRole(MERCH_MANAGER_ROLE_CODES),
+  createRouteHandler(
+    {
+      fallbackCode: "MERCH_ADMIN_ORDER_STATUS_ERROR",
+      fallbackMessage: "No se pudo actualizar el estado del pedido.",
+      validationMessage: "El estado del pedido no es valido."
+    },
+    async (req, res) => {
+      const params = merchOrderParamsSchema.parse(req.params ?? {});
+      const payload = updateMerchOrderStatusSchema.parse(req.body ?? {});
+      const order = await updateMerchOrderStatus(
+        params.orderId,
+        payload.status,
+        req.authSession?.userId ?? null
+      );
+
+      sendJson(res, {
+        message: "Estado del pedido actualizado.",
+        data: {
+          order
+        }
       });
     }
   )

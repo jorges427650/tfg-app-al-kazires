@@ -2,169 +2,134 @@
 ------------------------------------------------------------------------------
 Archivo: doc/internal/02_backend_modulos_y_ficheros.md
 Modulo principal: doc/internal
-Rol del fichero: Documento de lectura rapida de la capa backend, sus subdominios y los ficheros clave de configuracion, seguridad, auth, eventos y tienda.
+Rol del fichero: Contratos de modulos backend y servicios de runtime.
 Version: prebeta 0.1.0
 Responsable: Jorge Pintado Vega
-Ultima modificacion: 2026-04-13
+Ultima modificacion: 2026-04-29
 
 Referencias directas:
+- apps/web/server/app.js
+- apps/web/server/http/registerDomainRoutes.js
+- apps/web/server/config/env.js
 - doc/internal/00_mapa_general_codigo.md
 
 Puntos de entrada / bloques principales:
-- 02 - Backend: modulos y ficheros
-- Patron general del backend
-- Contratos por modulo
-- Bootstrap HTTP (`server.js` + `server/app.js`)
-- Descripcion del modulo
-- Inputs principales
-- Outputs principales
-- Puntos de entrada clave
-- Modulo `server/config`
-- Regla importante
+- Patron general
+- Modulos backend
+- Rutas y servicios
+- Reglas de mantenimiento
 ------------------------------------------------------------------------------
 AKZ-DOC:END -->
 # 02 - Backend: modulos y ficheros
 
-## Patron general del backend
+## Patron general
 
-El backend se ejecuta en el mismo proyecto `apps/web` y sigue este patron:
+El backend es Express y vive dentro de `apps/web`.
 
 ```text
-Route -> Schema -> Repository -> MySQL / media / email
+Route -> Schema -> Repository/Service -> MySQL / media / email / push
 ```
 
-Las rutas y schemas expresan el contrato HTTP. Los repositorios concentran reglas de aplicacion y persistencia. La configuracion, seguridad y acceso a datos viven en carpetas transversales separadas.
+Reglas:
 
-## Contratos por modulo
+- Las rutas definen endpoints, guards y respuesta HTTP.
+- Los schemas validan entrada y normalizan payloads.
+- Los repositorios contienen reglas de aplicacion y SQL.
+- Los servicios encapsulan efectos transversales: SSE, email, push, media o jobs.
+- Las rutas no deben duplicar SQL ni reglas de negocio.
 
-La regla documental del backend es esta:
+## Bootstrap HTTP
 
-- `descripcion`, `inputs principales` y `outputs principales` se documentan por modulo o submodulo
-- los ficheros se citan como puntos de entrada relevantes dentro del modulo
-- si varias piezas colaboran para una misma capacidad, el contrato se escribe una sola vez en el bloque del modulo
+### Responsabilidad
 
-## Bootstrap HTTP (`server.js` + `server/app.js`)
+Arrancar el proceso Node, construir Express, aplicar seguridad, montar rutas, servir media y entregar la SPA.
 
-### Descripcion del modulo
+### Inputs
 
-Punto de arranque real del proceso Node y composicion raiz de Express.
+- Configuracion validada.
+- Build `dist/`.
+- Directorio de media.
+- Pool MySQL.
 
-### Inputs principales
+### Outputs
 
-- variables de entorno ya normalizadas
-- disponibilidad de `dist/`, storage y base de datos
-- middlewares y registradores HTTP del backend
+- Proceso HTTP local o Hostinger.
+- Health checks.
+- APIs `/auth` y `/api`.
+- SPA fallback.
+- Error handling uniforme.
 
-### Outputs principales
+### Ficheros clave
 
-- servidor HTTP escuchando en el puerto configurado
-- aplicacion Express montada con middlewares, rutas, SPA fallback y manejo de errores
-- fallback minimo de diagnostico si el arranque falla antes de levantar Express
-
-### Puntos de entrada clave
-
-- `apps/web/server.js`
-- `apps/web/server/app.js`
-
-## Modulo `server/config`
-
-### Descripcion del modulo
-
-Fuente unica de configuracion del runtime.
-
-### Inputs principales
-
-- `process.env`
-- rutas fisicas del despliegue
-- defaults internos del proyecto
-
-### Outputs principales
-
-- `env`
-- `appConfig`
-- `databaseConfig`
-- `emailConfig`
-- `mediaStorageDiagnostics`
-
-### Puntos de entrada clave
-
-- `server/config/env.js`
-
-### Regla importante
-
-Ningun otro modulo debe leer `process.env` directamente.
-
-## Modulo `server/db`
-
-### Descripcion del modulo
-
-Gestiona acceso a MySQL/MariaDB y valida que el runtime encuentre el esquema esperado.
-
-### Inputs principales
-
-- configuracion normalizada de base de datos
-- certificados TLS o socket cuando aplica
-- expectativas de tablas, columnas e indices del runtime
-
-### Outputs principales
-
-- pool MySQL lazy reutilizable
-- helpers de salud y ciclo de vida de BD
-- validacion preventiva del esquema en runtime
-- historial de migraciones aplicado y limpieza conservadora de artefactos legacy
-
-### Puntos de entrada clave
-
-- `server/db/pool.js`
-- `server/db/runtimeSchemaValidation.js`
-
-## Modulo `server/http`
-
-### Descripcion del modulo
-
-Compone la capa HTTP transversal de Express y evita boilerplate repetido en routers.
-
-### Inputs principales
-
-- app Express ya creada
-- routers de dominio
-- handlers, validadores y errores de dominio
-
-### Outputs principales
-
-- montaje centralizado de rutas
-- health checks
-- fallback de SPA
-- traductor uniforme de errores y respuestas
-
-### Puntos de entrada clave
-
+- `server.js`
+- `server/app.js`
 - `server/http/registerDomainRoutes.js`
 - `server/http/registerHealthRoutes.js`
 - `server/http/registerSpaRoutes.js`
 - `server/http/registerErrorHandling.js`
 - `server/http/routeToolkit.js`
 
-## Modulo `server/security`
+## `server/config`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Endurecimiento transversal del backend: headers, cache, origen, red, limites y diagnostico interno.
+Fuente unica de variables de entorno.
 
-### Inputs principales
+### Outputs
 
-- configuracion runtime y URL publica
-- peticiones HTTP con metadatos de red y navegador
-- rutas sensibles que requieren proteccion adicional
+- `env`
+- `appConfig`
+- `databaseConfig`
+- `emailConfig`
+- `pushConfig`
+- `mediaStorageDiagnostics`
 
-### Outputs principales
+### Fichero clave
 
-- cabeceras de seguridad
-- politicas `no-store` en respuestas sensibles
-- validacion de origen/intencion para mutaciones
-- rate limits y diagnostico interno controlado
+- `server/config/env.js`
 
-### Puntos de entrada clave
+### Regla
+
+Ningun otro modulo debe leer `process.env` directamente.
+
+## `server/db`
+
+### Responsabilidad
+
+Pool MySQL, ciclo de vida y validacion preventiva de esquema.
+
+### Inputs
+
+- `databaseConfig`.
+- Migraciones aplicadas en la BD.
+
+### Outputs
+
+- Pool lazy reutilizable.
+- Health check de BD.
+- Validacion runtime de tablas/columnas/indices/catalogos esperados.
+
+### Ficheros clave
+
+- `server/db/pool.js`
+- `server/db/runtimeSchemaValidation.js`
+
+## `server/security`
+
+### Responsabilidad
+
+Endurecimiento transversal.
+
+### Outputs
+
+- Helmet/CSP y headers de seguridad.
+- `no-store` para rutas sensibles.
+- Validacion de origen en mutaciones.
+- Rate limits.
+- Diagnostico interno protegido.
+- Clave de red para limites SSE.
+
+### Ficheros clave
 
 - `server/security/securityHeaders.js`
 - `server/security/requestOrigin.js`
@@ -173,74 +138,40 @@ Endurecimiento transversal del backend: headers, cache, origen, red, limites y d
 - `server/security/noStore.js`
 - `server/security/internalDiagnostics.js`
 
-## Modulo `server/auth/authorization`
+## `server/auth/authorization`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Submodulo de autorizacion y bootstrap base de usuarios/roles.
+Guards de sesion/rol, catalogo RBAC y bootstrap inicial.
 
-### Inputs principales
-
-- sesion actual y roles asociados
-- catalogo compartido de roles
-- necesidades de guardado o bootstrap de acceso
-
-### Outputs principales
-
-- guardas por sesion y por rol
-- bootstrap de usuarios/roles base
-- catalogo runtime de permisos
-
-### Puntos de entrada clave
+### Ficheros clave
 
 - `server/auth/authorization/guards.js`
-- `server/auth/authorization/bootstrapRepository.js`
 - `server/auth/authorization/roleCatalog.js`
+- `server/auth/authorization/bootstrapRepository.js`
 
-## Modulo `server/auth/password-reset`
+## `server/auth/session`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Piezas de seguridad para contrasenas y secretos opacos.
+Login, logout, sesion actual, perfil propio, preferencias, reset/setup de password y administracion de usuarios.
 
-### Inputs principales
+### Inputs
 
-- contrasenas en claro
-- tokens o secretos efimeros a persistir o verificar
+- Credenciales y cookies.
+- Payloads de perfil propio.
+- Mutaciones admin de usuario, roles, seccion y estado.
 
-### Outputs principales
+### Outputs
 
-- hashes de contrasena
-- hashes de secretos opacos
-- comparadores seguros y generacion de secretos aleatorios
+- Cookie de sesion `HttpOnly`.
+- Sesion resumida para frontend.
+- Directorio admin.
+- Tokens de setup/reset.
+- Revocacion de sesiones cuando procede.
+- Notificaciones admin por usuarios nuevos/eliminados.
 
-### Puntos de entrada clave
-
-- `server/auth/password-reset/passwordSecurity.js`
-
-## Modulo `server/auth/session`
-
-### Descripcion del modulo
-
-Subdominio principal de sesion, perfil autenticado y administracion de usuarios.
-
-### Inputs principales
-
-- credenciales de login y datos de sesion
-- tokens de sesion y cookies
-- payloads de perfil propio
-- acciones admin sobre usuarios, roles, secciones y estado operativo
-
-### Outputs principales
-
-- login, logout y lectura de sesion actual
-- gestion de sesiones activas del usuario
-- actualizacion de perfil y preferencias propias
-- directorio admin de usuarios y mutaciones administrativas
-- listado admin optimizado con agregacion de roles sin conexiones duplicadas
-- revocacion de sesiones y efectos de seguridad asociados
-
-### Puntos de entrada clave
+### Ficheros clave
 
 - `server/auth/session/routes.js`
 - `server/auth/session/schema.js`
@@ -248,193 +179,193 @@ Subdominio principal de sesion, perfil autenticado y administracion de usuarios.
 - `server/auth/session/cookies.js`
 - `server/auth/session/clientContext.js`
 
-## Modulo `server/auth/signup`
+## `server/auth/signup`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Subdominio de alta por PIN y aceptacion legal del usuario.
+Alta publica por PIN y aceptaciones legales.
 
-### Inputs principales
+### Outputs
 
-- solicitud de alta publica
-- PIN temporal enviado por correo
-- contexto de registro y aceptaciones legales
+- PIN temporal por email.
+- Cuenta creada/reactivada.
+- Aceptaciones legales versionadas.
+- Flujo legacy/manual de `registration_requests`.
 
-### Outputs principales
-
-- emision y verificacion de PIN
-- creacion final de cuenta
-- persistencia de aceptaciones legales
-- compatibilidad temporal con flujo manual/legacy
-
-### Puntos de entrada clave
+### Ficheros clave
 
 - `server/auth/signup/emailVerificationRoutes.js`
 - `server/auth/signup/emailVerificationSchema.js`
 - `server/auth/signup/emailVerificationRepository.js`
-- `server/auth/signup/policyAcceptanceRepository.js`
+- `server/auth/signup/registrationRequestRoutes.js`
 - `server/auth/signup/registrationRequestRepository.js`
+- `server/auth/signup/policyAcceptanceRepository.js`
 
-## Modulo `server/auth/shared`
+## `server/events`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Piezas comunes del dominio auth que no deben vivir duplicadas entre sesion y signup.
+Eventos, visibilidad por rol/seccion, asistencia, PIN, realtime y media de portadas.
 
-### Inputs principales
+### Inputs
 
-- datos personales, emails y secciones a normalizar
-- errores de dominio y politicas comunes de auth
+- Filtros de listado y `eventId`.
+- Payloads de crear/editar.
+- Acciones de PIN y check-in.
+- Seccion/roles de la sesion.
 
-### Outputs principales
+### Outputs
 
-- errores tipados
-- normalizacion de identidad
-- reglas compartidas de politicas y validaciones
+- Listado y detalle filtrados.
+- CRUD admin/coordinador.
+- PIN de asistencia con ventana temporal.
+- Ledger de coins por asistencia.
+- SSE de cambios.
+- Limpieza de media expirada.
+- Notificaciones por PIN abierto y recordatorios 24h.
 
-### Puntos de entrada clave
-
-- `server/auth/shared/domainError.js`
-- `server/auth/shared/identityNormalization.js`
-- `server/auth/shared/policy.js`
-
-## Modulo `server/events`
-
-### Descripcion del modulo
-
-Gestiona el dominio de agenda: catalogo, detalle, asistencia, realtime y media asociada a eventos.
-
-### Inputs principales
-
-- filtros de listado y `eventId`
-- formularios admin de crear/editar
-- acciones de asistencia, PIN y check-in
-- referencias de portada y estado runtime de eventos
-
-### Outputs principales
-
-- listado y detalle de eventos segun visibilidad
-- CRUD admin del dominio
-- participacion, check-in y proyecciones de asistencia
-- señalizacion realtime e higiene de media
-
-### Puntos de entrada clave
+### Ficheros clave
 
 - `server/events/eventRoutes.js`
 - `server/events/eventSchema.js`
 - `server/events/eventRepository.js`
 - `server/events/eventAttendanceRepository.js`
+- `server/events/eventAttendanceSchema.js`
 - `server/events/eventRealtimeService.js`
 - `server/events/eventMediaRetentionService.js`
 
-## Modulo `server/merch`
+## `server/merch`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Gestiona el dominio de tienda: catalogo, detalle, stock, wishlist, imagenes y seed minima del catalogo.
+Catalogo, stock, wishlist, pedidos, checkout con coins, gestion de estados y disputas.
 
-### Inputs principales
+### Inputs
 
-- filtros y `itemId`
-- payloads admin de articulo, stock, tallas, colores e imagenes
-- acciones del usuario sobre wishlist
+- Filtros y `itemId`.
+- Payloads admin de articulo.
+- Carrito del usuario.
+- Estado de pedido (`recibido`, `preparado`, `entregado`).
+- Motivo de disputa/devolucion.
 
-### Outputs principales
+### Outputs
 
-- catalogo legible segun visibilidad
-- CRUD admin de articulos
-- normalizacion de stock, tallas y galerias
-- wishlist por usuario
-- seed del catalogo cuando aplica
+- Catalogo publico/admin.
+- Wishlist.
+- Pedido creado de forma transaccional.
+- Debito de coins y reserva de stock.
+- Seguimiento de pedidos propio.
+- Gestion de pedidos para `MERCH`/`ADMIN`.
+- Notificaciones de pedido, estado y disputa.
 
-### Puntos de entrada clave
+### Ficheros clave
 
 - `server/merch/merchRoutes.js`
 - `server/merch/merchSchema.js`
 - `server/merch/merchRepository.js`
+- `server/merch/merchOrderRepository.js`
 
-## Modulo `server/media`
+## `server/notifications`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Gestiona almacenamiento fisico y normalizacion de referencias de imagen.
+Inbox persistente, unread count, SSE, push web, email transaccional y scheduler de recordatorios.
 
-### Inputs principales
+### Inputs
 
-- data URLs o referencias gestionadas
-- rutas base de storage y media publica
-- payload binario decodificado y tipo de imagen declarado
+- Eventos de dominio: PIN abierto, pedidos, cambios de estado, disputas, usuarios nuevos/eliminados.
+- Scheduler de recordatorios.
+- Suscripciones push del navegador.
+- Configuracion SMTP y VAPID.
 
-### Outputs principales
+### Outputs
 
-- archivos materializados en storage
-- referencias gestionadas consumibles por frontend y backend
-- rechazo temprano de imagenes sobredimensionadas o con firma binaria invalida
+- Filas en `notifications`.
+- Stream `/api/notifications/stream`.
+- Push browser si hay VAPID y suscripcion activa.
+- Emails de PIN/reset/activacion.
+- Dedupe por recipient + key.
+- Revocacion de suscripciones push fallidas.
 
-### Puntos de entrada clave
+### Ficheros clave
 
-- `server/media/imageReference.js`
-- `server/media/mediaStorage.js`
-
-## Modulo `server/notifications`
-
-### Descripcion del modulo
-
-Envio de correos transaccionales del sistema.
-
-### Inputs principales
-
-- configuracion SMTP
-- email destinatario y payload de notificacion
-- tokens o PIN efimeros generados por auth
-
-### Outputs principales
-
-- correos de alta por PIN
-- correos de reset y activacion
-- trazas operativas de envio
-
-### Puntos de entrada clave
-
+- `server/notifications/domainNotifications.js`
+- `server/notifications/notificationRepository.js`
+- `server/notifications/notificationRoutes.js`
+- `server/notifications/notificationRealtimeService.js`
+- `server/notifications/notificationPushService.js`
+- `server/notifications/notificationSchedulerService.js`
 - `server/notifications/emailSender.js`
 
-## Modulo `server/wallet`
+## `server/media`
 
-### Descripcion del modulo
+### Responsabilidad
 
-Proyeccion actual del saldo y movimientos visibles para el usuario autenticado.
+Normalizar, validar y materializar imagenes gestionadas.
 
-### Inputs principales
+### Outputs
 
-- `userId` autenticado
-- movimientos persistidos en wallet
+- Referencias `/media/...`.
+- Rechazo de data URLs invalidas o sobredimensionadas.
+- Limpieza de archivos reemplazados cuando el repositorio lo solicita.
 
-### Outputs principales
+### Ficheros clave
 
-- saldo visible
-- listado de movimientos legibles por el frontend
+- `server/media/imageReference.js`
+- `server/media/readableImageReference.js`
+- `server/media/mediaStorage.js`
 
-### Puntos de entrada clave
+## `server/profile`
 
+### Responsabilidad
+
+Proyecciones de perfil y actividad propia.
+
+### Ficheros clave
+
+- `server/profile/profileRoutes.js`
+- `server/profile/profileRepository.js`
+
+## `server/wallet`
+
+### Responsabilidad
+
+Saldo y movimientos de coins visibles para el usuario.
+
+### Ficheros clave
+
+- `server/wallet/walletRoutes.js`
 - `server/wallet/walletRepository.js`
 
-## Donde mirar segun el cambio
+## `server/shared`
 
-- problema de login o cookie: `auth/session/*`
-- problema de roles o permisos: `auth/authorization/*` y `domain/access/*`
-- problema de alta por PIN: `auth/signup/*` y `notifications/emailSender.js`
-- problema de reset: `auth/session/*` + `auth/password-reset/*`
-- problema de eventos: `server/events/*`
-- problema de tienda o wishlist: `server/merch/*`
-- problema de imagenes: `server/media/*`
-- problema de headers, CSP o rate limits: `server/security/*`
-- problema de variables de entorno: `server/config/env.js`
-- problema de MySQL o TLS: `server/db/pool.js`
+### Responsabilidad
+
+Errores o utilidades backend que no pertenecen a un dominio concreto.
+
+### Fichero clave
+
+- `server/shared/domainError.js`
+
+## Donde mirar segun el problema
+
+| Problema | Mirar primero |
+| --- | --- |
+| Cookie/login/sesion | `auth/session/routes.js`, `auth/session/repository.js`, `auth/session/cookies.js` |
+| Roles/permisos | `domain/access/roleAccess.js`, `auth/authorization/guards.js` |
+| Alta por PIN | `auth/signup/*`, `notifications/emailSender.js` |
+| Eventos/PIN/asistencia | `server/events/*`, `domain/events/*` |
+| Pedidos/coins/stock | `server/merch/merchOrderRepository.js`, `domain/merch/merchOrders.js` |
+| Notificaciones/push | `server/notifications/*`, `src/notifications/*`, `src/service-worker/sw.js` |
+| Media rota | `server/media/*`, `server/config/env.js` |
+| BD/migraciones | `db/migrations`, `server/db/runtimeSchemaValidation.js` |
+| Seguridad HTTP | `server/security/*`, `server/http/*` |
 
 ## Reglas de mantenimiento backend
 
-- cada endpoint nuevo debe pasar por route + schema + repository
-- no duplicar logica SQL en rutas
-- no abrir conexiones fuera del pool comun
-- si una regla se comparte con frontend, moverla a `domain/`
-- si una tabla o indice cambia, actualizar migracion nueva y validar runtime
+- Endpoint nuevo: route + schema + repository/service.
+- Mutacion sensible: sesion + rol + origen confiable + rate limit si aplica.
+- Cambio de tabla: migracion nueva + runtime validation si el backend depende de ella.
+- Efecto secundario no critico: no debe romper la accion principal si falla push/email.
+- Transaccion: usarla cuando saldo, stock, pedido o ledger cambian juntos.
+- Catalogo compartido: mover a `domain/` si tambien lo necesita frontend.

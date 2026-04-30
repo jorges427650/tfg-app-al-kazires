@@ -104,6 +104,7 @@ test("buildDbPoolOptions includes ssl options when enabled", () => {
 
   assert.equal(poolOptions.host, "db.example.test");
   assert.equal(poolOptions.port, 3306);
+  assert.deepEqual(poolOptions.dateStrings, ["DATE"]);
   assert.deepEqual(poolOptions.ssl, {
     minVersion: "TLSv1.2",
     rejectUnauthorized: false

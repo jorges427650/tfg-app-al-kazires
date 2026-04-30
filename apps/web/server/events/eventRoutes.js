@@ -32,7 +32,10 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { Router } from "express";
-import { EVENT_MANAGER_ROLE_CODES } from "../../domain/access/roleAccess.js";
+import {
+  EVENT_CREATOR_ROLE_CODES,
+  EVENT_MANAGER_ROLE_CODES
+} from "../../domain/access/roleAccess.js";
 import {
   createRouteHandler,
   sendJson
@@ -170,7 +173,7 @@ eventRouter.post(
       const item = await openEventAttendancePin({
         session: req.authSession,
         eventId: req.params.eventId,
-        durationMinutes: payload.durationMinutes
+        durationSeconds: payload.durationSeconds
       });
 
       sendJson(res, {
@@ -266,7 +269,7 @@ eventRouter.delete(
 
 eventRouter.post(
   "/events",
-  requireRole(EVENT_MANAGER_ROLE_CODES),
+  requireRole(EVENT_CREATOR_ROLE_CODES),
   createRouteHandler(
     {
       fallbackCode: "EVENT_CREATE_ERROR",
@@ -276,6 +279,7 @@ eventRouter.post(
     async (req, res) => {
       const payload = createEventSchema.parse(req.body ?? {});
       const item = await createEvent({
+        session: req.authSession,
         ...payload,
         createdBy: req.authSession?.userId ?? null
       });

@@ -1,0 +1,27 @@
+# AKZ-DOC:BEGIN
+# ------------------------------------------------------------------------------
+# Archivo: .gitignore
+# Modulo principal: proyecto
+# Rol del fichero: Archivo de soporte del dominio proyecto. Participa en la implementacion actual de .
+# Version: prebeta 0.1.0
+# Responsable: Jorge Pintado Vega
+# Ultima modificacion: 2026-04-13
+#
+# Referencias directas:
+# - doc/internal/README.md
+#
+# Puntos de entrada / bloques principales:
+# - Definiciones principales del archivo
+# ------------------------------------------------------------------------------
+# AKZ-DOC:END
+node_modules/
+dist/
+.env
+.env.local
+.env.production
+.env.development
+!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+backups/

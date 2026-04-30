@@ -151,8 +151,6 @@ const envSchema = z.object({
   EMAIL_PIN_TTL_MINUTES: z.coerce.number().int().min(5).max(30).default(10),
   EMAIL_PIN_MAX_ATTEMPTS: z.coerce.number().int().min(3).max(10).default(5),
   EMAIL_PIN_RESEND_COOLDOWN_SECONDS: z.coerce.number().int().min(30).max(300).default(60),
-  EVENT_ATTENDANCE_PIN_DEFAULT_DURATION_MINUTES: z.coerce.number().int().min(5).max(240).default(20),
-  EVENT_ATTENDANCE_PIN_MAX_DURATION_MINUTES: z.coerce.number().int().min(10).max(480).default(180),
   DB_HOST: z.string().min(1).optional(),
   DB_PORT: z.coerce.number().int().positive().default(3306),
   DB_NAME: z.string().min(1).optional(),
@@ -173,7 +171,12 @@ const envSchema = z.object({
   EVENT_STREAM_MAX_DURATION_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   EVENT_MEDIA_RETENTION_DAYS: z.coerce.number().int().min(30).max(3650).default(365),
   EVENT_MEDIA_CLEANUP_INTERVAL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
-  EVENT_MEDIA_CLEANUP_STARTUP_DELAY_SECONDS: z.coerce.number().int().min(0).max(3600).default(60)
+  EVENT_MEDIA_CLEANUP_STARTUP_DELAY_SECONDS: z.coerce.number().int().min(0).max(3600).default(60),
+  NOTIFICATION_REMINDER_INTERVAL_MINUTES: z.coerce.number().int().min(1).max(180).default(10),
+  NOTIFICATION_REMINDER_STARTUP_DELAY_SECONDS: z.coerce.number().int().min(0).max(3600).default(45),
+  PUSH_VAPID_SUBJECT: z.string().min(1).optional(),
+  PUSH_VAPID_PUBLIC_KEY: z.string().min(1).optional(),
+  PUSH_VAPID_PRIVATE_KEY: z.string().min(1).optional()
 });
 
 function resolveTrustProxySetting(rawValue, nodeEnv) {
@@ -230,7 +233,10 @@ const sanitizedProcessEnv = {
   DB_SSL_REJECT_UNAUTHORIZED: normalizeOptionalString(process.env.DB_SSL_REJECT_UNAUTHORIZED),
   DB_SSL_CA_PATH: normalizeOptionalString(process.env.DB_SSL_CA_PATH),
   DB_SSL_CERT_PATH: normalizeOptionalString(process.env.DB_SSL_CERT_PATH),
-  DB_SSL_KEY_PATH: normalizeOptionalString(process.env.DB_SSL_KEY_PATH)
+  DB_SSL_KEY_PATH: normalizeOptionalString(process.env.DB_SSL_KEY_PATH),
+  PUSH_VAPID_SUBJECT: normalizeOptionalString(process.env.PUSH_VAPID_SUBJECT),
+  PUSH_VAPID_PUBLIC_KEY: normalizeOptionalString(process.env.PUSH_VAPID_PUBLIC_KEY),
+  PUSH_VAPID_PRIVATE_KEY: normalizeOptionalString(process.env.PUSH_VAPID_PRIVATE_KEY)
 };
 
 const parsedEnv = envSchema.safeParse(sanitizedProcessEnv);
@@ -263,6 +269,11 @@ const resolvedMediaStorageDir = resolveStorageDirectory(
   parsedEnv.data.MEDIA_STORAGE_DIR,
   parsedEnv.data.NODE_ENV
 );
+const resolvedLegacyMediaStorageDir = defaultMediaStorageDir;
+const resolvedMediaFallbackStorageDir =
+  path.normalize(resolvedMediaStorageDir) === path.normalize(resolvedLegacyMediaStorageDir)
+    ? null
+    : resolvedLegacyMediaStorageDir;
 const resolvedMediaPublicBaseUrl = normalizePublicBasePath(parsedEnv.data.MEDIA_PUBLIC_BASE_URL);
 const resolvedHostingerDomainRootDir = resolveHostingerDomainRootDir();
 const resolvedHostingerPersistentStorageDir = resolveHostingerPersistentStorageDir();
@@ -289,6 +300,8 @@ export const env = parsedEnv.data;
 export const mediaStorageDiagnostics = {
   appRootDir,
   storageDir: resolvedMediaStorageDir,
+  fallbackStorageDir: resolvedMediaFallbackStorageDir,
+  legacyBuildStorageDir: resolvedLegacyMediaStorageDir,
   publicBaseUrl: resolvedMediaPublicBaseUrl,
   configuredViaEnv: Boolean(parsedEnv.data.MEDIA_STORAGE_DIR),
   hostingerDomainRootDir: resolvedHostingerDomainRootDir,
@@ -305,6 +318,7 @@ export const appConfig = {
   port: env.PORT,
   appUrl: resolvedAppUrl,
   mediaStorageDir: resolvedMediaStorageDir,
+  mediaFallbackStorageDir: resolvedMediaFallbackStorageDir,
   mediaPublicBaseUrl: resolvedMediaPublicBaseUrl,
   trustProxy: resolveTrustProxySetting(env.TRUST_PROXY, env.NODE_ENV),
   sessionCookieName: env.SESSION_COOKIE_NAME,
@@ -313,8 +327,6 @@ export const appConfig = {
   emailPinTtlMinutes: env.EMAIL_PIN_TTL_MINUTES,
   emailPinMaxAttempts: env.EMAIL_PIN_MAX_ATTEMPTS,
   emailPinResendCooldownSeconds: env.EMAIL_PIN_RESEND_COOLDOWN_SECONDS,
-  eventAttendancePinDefaultDurationMinutes: env.EVENT_ATTENDANCE_PIN_DEFAULT_DURATION_MINUTES,
-  eventAttendancePinMaxDurationMinutes: env.EVENT_ATTENDANCE_PIN_MAX_DURATION_MINUTES,
   eventStreamMaxConnectionsTotal: env.EVENT_STREAM_MAX_CONNECTIONS_TOTAL,
   eventStreamMaxConnectionsPerIp: env.EVENT_STREAM_MAX_CONNECTIONS_PER_IP,
   eventStreamMaxConnectionsPerUser: env.EVENT_STREAM_MAX_CONNECTIONS_PER_USER,
@@ -322,7 +334,9 @@ export const appConfig = {
   eventStreamMaxDurationMs: env.EVENT_STREAM_MAX_DURATION_SECONDS * 1000,
   eventMediaRetentionDays: env.EVENT_MEDIA_RETENTION_DAYS,
   eventMediaCleanupIntervalMs: env.EVENT_MEDIA_CLEANUP_INTERVAL_HOURS * 60 * 60 * 1000,
-  eventMediaCleanupStartupDelayMs: env.EVENT_MEDIA_CLEANUP_STARTUP_DELAY_SECONDS * 1000
+  eventMediaCleanupStartupDelayMs: env.EVENT_MEDIA_CLEANUP_STARTUP_DELAY_SECONDS * 1000,
+  notificationReminderIntervalMs: env.NOTIFICATION_REMINDER_INTERVAL_MINUTES * 60 * 1000,
+  notificationReminderStartupDelayMs: env.NOTIFICATION_REMINDER_STARTUP_DELAY_SECONDS * 1000
 };
 
 export const databaseConfig = {
@@ -352,4 +366,15 @@ export const emailConfig = {
   user: env.SMTP_USER ?? "",
   password: env.SMTP_PASSWORD ?? "",
   from: env.SMTP_FROM ?? ""
+};
+
+export const pushConfig = {
+  configured: Boolean(
+    env.PUSH_VAPID_PUBLIC_KEY &&
+      env.PUSH_VAPID_PRIVATE_KEY &&
+      (env.PUSH_VAPID_SUBJECT || resolvedAppUrl)
+  ),
+  subject: env.PUSH_VAPID_SUBJECT ?? resolvedAppUrl,
+  publicKey: env.PUSH_VAPID_PUBLIC_KEY ?? "",
+  privateKey: env.PUSH_VAPID_PRIVATE_KEY ?? ""
 };

@@ -70,6 +70,36 @@ export function isImageDataUrl(value) {
   return typeof value === "string" && SUPPORTED_IMAGE_DATA_URL_PATTERN.test(value.trim());
 }
 
+export function appendImageReferenceVersion(imageReference, versionSource) {
+  const normalizedImageReference = normalizeOptionalImageReference(imageReference);
+
+  if (!normalizedImageReference || isImageDataUrl(normalizedImageReference)) {
+    return normalizedImageReference;
+  }
+
+  const resolvedVersionSource =
+    versionSource instanceof Date ? versionSource : new Date(versionSource ?? null);
+  const version = Number.isNaN(resolvedVersionSource.getTime()) ? null : resolvedVersionSource.getTime();
+
+  if (!version) {
+    return normalizedImageReference;
+  }
+
+  try {
+    if (normalizedImageReference.startsWith("/")) {
+      const url = new URL(normalizedImageReference, "http://local.app");
+      url.searchParams.set("v", String(version));
+      return `${url.pathname}${url.search}`;
+    }
+
+    const url = new URL(normalizedImageReference);
+    url.searchParams.set("v", String(version));
+    return url.toString();
+  } catch {
+    return normalizedImageReference;
+  }
+}
+
 export function isManagedImageReference(value) {
   const normalizedValue = normalizeOptionalImageReference(value);
 

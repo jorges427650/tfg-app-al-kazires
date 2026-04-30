@@ -20,6 +20,7 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { z } from "zod";
+import { MERCH_ORDER_STATUSES } from "../../domain/merch/merchOrders.js";
 import {
   MERCH_CATEGORY_OPTIONS,
   MERCH_GARMENT_TYPE_OPTIONS
@@ -141,3 +142,43 @@ export const merchItemParamsSchema = z.object({
 });
 
 export const merchWishlistParamsSchema = merchItemParamsSchema;
+
+const merchOrderLineSchema = z.object({
+  itemId: merchItemIdSchema,
+  name: z.string().trim().min(1).max(160),
+  colorId: merchItemIdSchema.max(40).or(z.literal("")).default(""),
+  colorLabel: z.string().trim().max(80).default(""),
+  swatch: merchHexColorSchema.or(z.literal("")).default(""),
+  size: merchOptionSchema,
+  photoUrl: z.string().trim().max(1000).default(""),
+  priceCoins: z.coerce.number().int().min(0).max(100000),
+  quantity: z.coerce.number().int().min(1).max(99)
+});
+
+export const createMerchOrderSchema = z.object({
+  lines: z
+    .array(merchOrderLineSchema, {
+      error: "El pedido debe incluir al menos una prenda."
+    })
+    .min(1, "El pedido debe incluir al menos una prenda.")
+    .max(20, "El pedido no puede incluir mas de 20 lineas."),
+  notes: z.string().trim().max(500).default("")
+});
+
+export const updateMerchOrderStatusSchema = z.object({
+  status: z.enum(MERCH_ORDER_STATUSES, {
+    error: "El estado del pedido debe ser recibido, preparado o entregado."
+  })
+});
+
+export const merchOrderParamsSchema = z.object({
+  orderId: z.string().trim().uuid()
+});
+
+export const createMerchOrderDisputeSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(5, "Indica el motivo de la disputa o devolucion.")
+    .max(500)
+});

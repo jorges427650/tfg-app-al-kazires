@@ -19,6 +19,7 @@
  * AKZ-DOC:END */
 import { ZodError } from "zod";
 import { appConfig } from "../config/env.js";
+import { isDomainError } from "../shared/domainError.js";
 
 function getUnexpectedErrorMessage(error, fallbackMessage) {
   if (appConfig.isProduction || !(error instanceof Error)) {
@@ -63,7 +64,7 @@ export function sendRouteError(
     return;
   }
 
-  if (error instanceof Error && "code" in error) {
+  if (isDomainError(error)) {
     res.status(error.status ?? 400).json({
       code: error.code,
       message: error.message
@@ -75,12 +76,16 @@ export function sendRouteError(
     console.error(`[${logLabel}]`, error);
   }
 
+  const shouldHideUnexpectedMessage = error instanceof Error && "code" in error;
+
   res.status(unexpectedStatus).json({
     code: fallbackCode,
     message:
       typeof unexpectedMessage === "function"
         ? unexpectedMessage(error, fallbackMessage)
-        : getUnexpectedErrorMessage(error, fallbackMessage)
+        : shouldHideUnexpectedMessage
+          ? fallbackMessage
+          : getUnexpectedErrorMessage(error, fallbackMessage)
   });
 }
 

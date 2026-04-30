@@ -9,9 +9,10 @@
  *
  * Referencias directas:
  * - doc/internal/README.md
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/db/pool.js
  * - apps/web/domain/organization/sectionCatalog.js
+ * - apps/web/domain/events/eventAttendancePolicy.js
  * - apps/web/server/events/eventRepository.js
  * - apps/web/server/wallet/walletRepository.js
  *
@@ -24,10 +25,15 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { randomInt, randomUUID } from "node:crypto";
-import { createDomainError } from "../auth/shared/domainError.js";
+import { createDomainError } from "../shared/domainError.js";
 import { getDbPool } from "../db/pool.js";
 import { formatSectionLabel } from "../../domain/organization/sectionCatalog.js";
+import {
+  resolveEventAttendancePinExpiration,
+  resolveEventAttendancePinOpenWindow
+} from "../../domain/events/eventAttendancePolicy.js";
 import { canManageEvents, getReadableEventRecord } from "./eventRepository.js";
+import { notifyEventAttendancePinOpened } from "../notifications/domainNotifications.js";
 import {
   awardEventAttendanceCoins,
   getUserCoinBalance,
@@ -47,7 +53,7 @@ function toIsoOrNull(value) {
   return Number.isNaN(parsedDate.getTime()) ? null : parsedDate.toISOString();
 }
 
-function buildPinStatus(pinRow, now = new Date()) {
+function buildPinStatus(pinRow, now = new Date(), eventStartsAt = null) {
   if (!pinRow?.pinCode || pinRow.revokedAt) {
     return {
       status: "closed",
@@ -64,6 +70,21 @@ function buildPinStatus(pinRow, now = new Date()) {
       isOpen: false,
       remainingSeconds: null
     };
+  }
+
+  if (eventStartsAt) {
+    const openWindow = resolveEventAttendancePinOpenWindow({
+      startsAt: eventStartsAt,
+      now
+    });
+
+    if (!openWindow.canOpen) {
+      return {
+        status: openWindow.reason === "after_activity_window" ? "expired" : "closed",
+        isOpen: false,
+        remainingSeconds: 0
+      };
+    }
   }
 
   const remainingMs = expiresAt.getTime() - now.getTime();
@@ -97,6 +118,7 @@ function mapRecentAttendeeRow(row) {
 
 function mapAttendanceState({
   eventId,
+  eventRow,
   session,
   pinRow,
   currentAttendanceRow,
@@ -104,7 +126,12 @@ function mapAttendanceState({
   recentAttendeeRows
 }) {
   const canManagePin = canManageEvents(session);
-  const pinStatus = buildPinStatus(pinRow);
+  const now = new Date();
+  const pinStatus = buildPinStatus(pinRow, now, eventRow?.startsAt);
+  const pinOpenWindow = resolveEventAttendancePinOpenWindow({
+    startsAt: eventRow?.startsAt,
+    now
+  });
 
   return {
     eventId,
@@ -118,6 +145,15 @@ function mapAttendanceState({
       expiresAt: toIsoOrNull(pinRow?.expiresAt),
       closedAt: toIsoOrNull(pinRow?.revokedAt),
       remainingSeconds: pinStatus.remainingSeconds,
+      openWindow: canManagePin
+        ? {
+            canOpen: pinOpenWindow.canOpen,
+            reason: pinOpenWindow.reason,
+            opensAt: toIsoOrNull(pinOpenWindow.opensAt),
+            closesAt: toIsoOrNull(pinOpenWindow.closesAt),
+            timeZone: pinOpenWindow.timeZone
+          }
+        : null,
       openedBy:
         pinRow?.openedByUserId && pinRow?.openedByFullName
           ? {
@@ -231,7 +267,7 @@ async function loadRecentAttendees(connection, eventId) {
 }
 
 async function readEventAttendanceState(connection, session, eventId) {
-  await getReadableEventRecord(connection, session, eventId);
+  const eventRow = await getReadableEventRecord(connection, session, eventId);
 
   const pinRow = await loadPinRow(connection, eventId);
   const currentAttendanceRow = await loadCurrentAttendanceRow(
@@ -246,6 +282,7 @@ async function readEventAttendanceState(connection, session, eventId) {
 
   return mapAttendanceState({
     eventId,
+    eventRow,
     session,
     pinRow,
     currentAttendanceRow,
@@ -254,8 +291,36 @@ async function readEventAttendanceState(connection, session, eventId) {
   });
 }
 
-function assertActivePinRow(pinRow) {
-  const pinStatus = buildPinStatus(pinRow);
+function assertOpenWindow(openWindow) {
+  if (openWindow.canOpen) {
+    return;
+  }
+
+  if (openWindow.reason === "before_activity_day") {
+    throw createDomainError(
+      "EVENT_ATTENDANCE_PIN_TOO_EARLY",
+      "El PIN solo se puede abrir el dia de la actividad.",
+      409
+    );
+  }
+
+  if (openWindow.reason === "after_activity_window") {
+    throw createDomainError(
+      "EVENT_ATTENDANCE_PIN_WINDOW_ENDED",
+      "La ventana para abrir el PIN ya termino. Solo se permite hasta el dia siguiente a la hora de inicio de la actividad.",
+      409
+    );
+  }
+
+  throw createDomainError(
+    "EVENT_ATTENDANCE_PIN_WINDOW_INVALID",
+    "No se pudo validar la fecha de la actividad para abrir el PIN.",
+    409
+  );
+}
+
+function assertActivePinRow(pinRow, eventStartsAt) {
+  const pinStatus = buildPinStatus(pinRow, new Date(), eventStartsAt);
 
   if (!pinRow?.pinCode || pinStatus.status === "closed") {
     throw createDomainError(
@@ -284,17 +349,35 @@ export async function getEventAttendanceState(session, eventId) {
   }
 }
 
-export async function openEventAttendancePin({ session, eventId, durationMinutes }) {
+export async function openEventAttendancePin({ session, eventId, durationSeconds }) {
   const connection = await getDbPool().getConnection();
+  let attendanceState;
+  let openedPinContext = null;
 
   try {
     await connection.beginTransaction();
-    await getReadableEventRecord(connection, session, eventId);
+    const eventRow = await getReadableEventRecord(connection, session, eventId);
 
     const existingPinRow = await loadPinRow(connection, eventId, { forUpdate: true });
     const nextPinCode = generatePinCode();
     const nextPinVersion = Number(existingPinRow?.pinVersion ?? 0) + 1;
-    const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
+    const pinExpiration = resolveEventAttendancePinExpiration({
+      startsAt: eventRow.startsAt,
+      durationSeconds,
+      now: new Date()
+    });
+
+    if (!pinExpiration.durationSeconds) {
+      throw createDomainError(
+        "EVENT_ATTENDANCE_PIN_DURATION_INVALID",
+        "Elige una duracion valida para el PIN.",
+        400
+      );
+    }
+
+    assertOpenWindow(pinExpiration);
+
+    const expiresAt = pinExpiration.expiresAt;
 
     if (existingPinRow) {
       await connection.execute(
@@ -331,7 +414,14 @@ export async function openEventAttendancePin({ session, eventId, durationMinutes
 
     await connection.commit();
 
-    return await readEventAttendanceState(connection, session, eventId);
+    openedPinContext = {
+      eventRow: {
+        ...eventRow,
+        eventId
+      },
+      pinVersion: nextPinVersion
+    };
+    attendanceState = await readEventAttendanceState(connection, session, eventId);
   } catch (error) {
     try {
       await connection.rollback();
@@ -341,6 +431,12 @@ export async function openEventAttendancePin({ session, eventId, durationMinutes
   } finally {
     connection.release();
   }
+
+  if (openedPinContext) {
+    await notifyEventAttendancePinOpened(openedPinContext);
+  }
+
+  return attendanceState;
 }
 
 export async function closeEventAttendancePin({ session, eventId }) {
@@ -403,7 +499,7 @@ export async function checkInToEventWithPin({ session, eventId, pinCode }) {
     }
 
     const activePinRow = await loadPinRow(connection, eventId, { forUpdate: true });
-    assertActivePinRow(activePinRow);
+    assertActivePinRow(activePinRow, eventRow.startsAt);
 
     if (activePinRow.pinCode !== pinCode) {
       throw createDomainError(

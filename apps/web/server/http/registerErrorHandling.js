@@ -16,6 +16,7 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { appConfig } from "../config/env.js";
+import { isDomainError } from "../shared/domainError.js";
 
 export function registerErrorHandling(app) {
   app.use((req, res) => {
@@ -39,15 +40,26 @@ export function registerErrorHandling(app) {
       return;
     }
 
-    console.error("[http]", error);
+    const knownDomainError = isDomainError(error);
+    const status = knownDomainError
+      ? error.status ?? 400
+      : appConfig.isProduction
+        ? 500
+        : error?.status ?? 500;
 
-    res.status(error?.status ?? 500).json({
-      code: error?.code ?? "INTERNAL_SERVER_ERROR",
-      message: appConfig.isProduction
-        ? "No se pudo completar la solicitud."
-        : error instanceof Error
-          ? error.message
-          : "No se pudo completar la solicitud."
+    if (!knownDomainError) {
+      console.error("[http]", error);
+    }
+
+    res.status(status).json({
+      code: knownDomainError ? error.code : "INTERNAL_SERVER_ERROR",
+      message: knownDomainError
+        ? error.message
+        : appConfig.isProduction
+          ? "No se pudo completar la solicitud."
+          : error instanceof Error
+            ? error.message
+            : "No se pudo completar la solicitud."
     });
   });
 }

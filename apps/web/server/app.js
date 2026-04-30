@@ -28,12 +28,17 @@ import { registerHealthRoutes } from "./http/registerHealthRoutes.js";
 import { registerSpaRoutes } from "./http/registerSpaRoutes.js";
 import { createSecurityHeadersMiddleware } from "./security/securityHeaders.js";
 
-export function createApp() {
+export function createApp(config = appConfig) {
   const app = express();
+  const managedMediaStaticOptions = {
+    immutable: true,
+    index: false,
+    maxAge: "1y"
+  };
 
   // These middlewares define the runtime contract for every domain handler:
   // proxy trust, security headers, bounded body parsing and managed media delivery.
-  app.set("trust proxy", appConfig.trustProxy);
+  app.set("trust proxy", config.trustProxy);
   app.disable("x-powered-by");
   app.use(createSecurityHeadersMiddleware());
   app.use(
@@ -50,14 +55,21 @@ export function createApp() {
     })
   );
   app.use(
-    appConfig.mediaPublicBaseUrl,
-    express.static(appConfig.mediaStorageDir, {
-      fallthrough: false,
-      immutable: true,
-      index: false,
-      maxAge: "1y"
+    config.mediaPublicBaseUrl,
+    express.static(config.mediaStorageDir, {
+      ...managedMediaStaticOptions,
+      fallthrough: Boolean(config.mediaFallbackStorageDir)
     })
   );
+  if (config.mediaFallbackStorageDir) {
+    app.use(
+      config.mediaPublicBaseUrl,
+      express.static(config.mediaFallbackStorageDir, {
+        ...managedMediaStaticOptions,
+        fallthrough: false
+      })
+    );
+  }
 
   // Route order matters: business endpoints first, then diagnostics, SPA fallback
   // and finally the central error translator.

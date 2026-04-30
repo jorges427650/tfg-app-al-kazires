@@ -5,10 +5,12 @@
  * Rol del fichero: Pantalla React del dominio auth frontend. Presenta la ruta o vista operativa asociada a auth page.
  * Version: prebeta 0.1.0
  * Responsable: Jorge Pintado Vega
- * Ultima modificacion: 2026-04-13
+ * Ultima modificacion: 2026-04-22
  *
  * Referencias directas:
  * - doc/internal/README.md
+ * - apps/web/src/legal/components/LegalDocumentDialog.jsx
+ * - apps/web/src/legal/legalDocuments.js
  * - apps/web/src/shared/components/BrandMark.jsx
  * - apps/web/src/shared/components/StatusNotice.jsx
  * - apps/web/src/shared/hooks/usePageMetadata.js
@@ -23,7 +25,8 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { LegalDocumentDialog } from "../../legal/components/LegalDocumentDialog.jsx";
+import { legalDocumentLinks } from "../../legal/legalDocuments.js";
 import { BrandMark } from "../../shared/components/BrandMark.jsx";
 import { StatusNotice } from "../../shared/components/StatusNotice.jsx";
 import { usePageMetadata } from "../../shared/hooks/usePageMetadata.js";
@@ -35,7 +38,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 const viewContent = {
   login: {
-    title: "Bienvenido",
+    title: "¡Bienvenido!",
     description: "Inicia sesión con tu correo @al-kazires.org."
   },
   signup: {
@@ -60,6 +63,7 @@ export function AuthPage() {
   const [showVerifyPassword, setShowVerifyPassword] = useState(false);
   const [status, setStatus] = useState(null);
   const [loginPending, setLoginPending] = useState(false);
+  const [activeLegalDocumentId, setActiveLegalDocumentId] = useState(null);
   const [signupContext, setSignupContext] = useState({
     email: ""
   });
@@ -79,6 +83,7 @@ export function AuthPage() {
   const currentView = viewContent[activeView];
   const isSignupView = activeView === "signup";
   const isLoginView = activeView === "login";
+  const isVisualAuthView = isLoginView || isSignupView;
   const authBodyClassName = isSignupView
     ? "auth-body auth-body-simple auth-body-signup"
     : isLoginView
@@ -106,15 +111,22 @@ export function AuthPage() {
   });
 
   return (
-    <main className="auth-shell">
+    <main className={`auth-shell ${isVisualAuthView ? "auth-shell-login" : ""}`}>
       <a className="skip-link" href="#auth-main-content">
         Saltar al formulario
       </a>
 
-      <section
-        className={isSignupView ? "auth-card auth-card-simple auth-card-signup" : "auth-card auth-card-simple"}
-        aria-labelledby="auth-title"
-      >
+      <div className="auth-page-frame">
+        <section
+          className={
+            isSignupView
+              ? "auth-card auth-card-simple auth-card-login auth-card-signup auth-card-signup-layout"
+              : isLoginView
+                ? "auth-card auth-card-simple auth-card-login"
+                : "auth-card auth-card-simple"
+          }
+          aria-labelledby="auth-title"
+        >
         <header className="auth-hero">
           <div className="auth-hero-brand">
             <BrandMark />
@@ -123,6 +135,12 @@ export function AuthPage() {
               <p className="auth-hero-claim">Siempre listos</p>
             </div>
           </div>
+          {isVisualAuthView ? (
+            <div className="auth-hero-motto" aria-hidden="true">
+              <span className="auth-hero-motto-icon">{"\u2665"}</span>
+              <span>{"Construyendo hoy el ma\u00f1ana que so\u00f1amos"}</span>
+            </div>
+          ) : null}
         </header>
 
         <div id="auth-main-content" className={authBodyClassName}>
@@ -215,14 +233,35 @@ export function AuthPage() {
           ) : null}
         </div>
 
-        <footer className="auth-footer">
+        <footer className={`auth-footer ${isVisualAuthView ? "auth-footer-login" : ""}`}>
           <div className="auth-footer-links">
-            <Link to="/legal/privacidad">Privacidad</Link>
-            <Link to="/legal/terminos">Términos de uso</Link>
-            <Link to="/legal/proteccion-datos">Protección de datos</Link>
+            {legalDocumentLinks.map((legalLink, index) => (
+              <span className="auth-footer-link-group" key={legalLink.id}>
+                {index > 0 ? (
+                  <span className="auth-footer-separator" aria-hidden="true">
+                    |
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  className="auth-footer-link-button"
+                  onClick={() => setActiveLegalDocumentId(legalLink.id)}
+                >
+                  {legalLink.label}
+                </button>
+              </span>
+            ))}
           </div>
         </footer>
       </section>
+
+      </div>
+
+      <LegalDocumentDialog
+        documentId={activeLegalDocumentId}
+        open={Boolean(activeLegalDocumentId)}
+        onClose={() => setActiveLegalDocumentId(null)}
+      />
     </main>
   );
 }

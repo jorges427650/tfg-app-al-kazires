@@ -243,11 +243,16 @@ Cuando el cambio sea relevante, la nueva version podra requerir nueva aceptacion
 
 ## 16. Contacto
 
-Hasta validacion final de los datos del responsable, el canal publico de contacto identificado para el grupo es:
+Los datos publicos localizados en el aviso legal corporativo del grupo son:
 
+- `GRUPO SCOUT 462 AL-KAZIRES`
+- `G10150035`
+- `Apartado de Correos no 6016, 10005 Caceres`
+- `606026733`
 - `al-kazires@al-kazires.org`
+- Fuente publica usada: `https://al-kazires.org/aviso-legal/`
 
-Antes de publicacion definitiva debe confirmarse el canal especifico para incidencias de uso, seguridad y privacidad.
+Antes de publicacion definitiva debe confirmarse si existe un canal especifico para incidencias de uso, seguridad y privacidad.
 
 ## 17. Fuentes de base utilizadas para este borrador
 
@@ -258,4 +263,4 @@ Antes de publicacion definitiva debe confirmarse el canal especifico para incide
 
 ## 18. Estado del documento
 
-Este documento esta redactado como base operativa exhaustiva para su cierre juridico posterior. No debe considerarse version definitiva publicada hasta completar la validacion de datos identificativos, canales de contacto y decisiones internas de conservacion y seguridad.
+Este documento esta redactado como base operativa exhaustiva para su cierre juridico posterior. No debe considerarse version definitiva publicada hasta completar la validacion registral, canales especificos de contacto y decisiones internas de conservacion y seguridad.

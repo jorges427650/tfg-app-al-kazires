@@ -22,10 +22,11 @@
  * - AdminUsersPage()
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { es } from "date-fns/locale";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { ConfirmDialog } from "../../../shared/components/ConfirmDialog.jsx";
 import { StatusNotice } from "../../../shared/components/StatusNotice.jsx";
 import { usePageMetadata } from "../../../shared/hooks/usePageMetadata.js";
 import { useStatusFeedback } from "../../../shared/hooks/useStatusFeedback.js";
@@ -37,6 +38,81 @@ import { useAdminUsersQuery } from "../hooks/useAdminUsersQuery.js";
 import { useDeleteAdminUserMutation } from "../hooks/useDeleteAdminUserMutation.js";
 
 const ADMIN_USERS_LIMIT = 150;
+
+function getValidTimestamp(value) {
+  if (!value) {
+    return null;
+  }
+
+  const timestamp = new Date(value).getTime();
+
+  return Number.isNaN(timestamp) ? null : timestamp;
+}
+
+function userHasRoleCode(user, targetRoleCode) {
+  const normalizedTargetRoleCode = String(targetRoleCode ?? "").trim().toUpperCase();
+
+  return (Array.isArray(user?.roleCodes) ? user.roleCodes : []).some(
+    (roleCode) => String(roleCode ?? "").trim().toUpperCase() === normalizedTargetRoleCode
+  );
+}
+
+function buildUsersSummary(users) {
+  const sectionSet = new Set();
+  const recentActivityCutoff = Date.now() - (7 * 24 * 60 * 60 * 1000);
+  let adminCount = 0;
+  let activeCount = 0;
+  let pausedCount = 0;
+  let inactiveCount = 0;
+  let recentActivityCount = 0;
+  let latestUser = null;
+  let latestCreatedAt = Number.NEGATIVE_INFINITY;
+
+  for (const user of users) {
+    if (userHasRoleCode(user, "ADMIN")) {
+      adminCount += 1;
+    }
+
+    const normalizedStatus = String(user.operationalStatusCode ?? "").trim().toUpperCase();
+
+    if (normalizedStatus === "PAUSED") {
+      pausedCount += 1;
+    } else if (normalizedStatus === "INACTIVE") {
+      inactiveCount += 1;
+    } else {
+      activeCount += 1;
+    }
+
+    const normalizedSection = String(user.section ?? "").trim();
+
+    if (normalizedSection) {
+      sectionSet.add(normalizedSection);
+    }
+
+    const lastActiveAt = getValidTimestamp(user.lastActiveAt);
+
+    if (lastActiveAt && lastActiveAt >= recentActivityCutoff) {
+      recentActivityCount += 1;
+    }
+
+    const createdAt = getValidTimestamp(user.createdAt);
+
+    if (createdAt && createdAt > latestCreatedAt) {
+      latestCreatedAt = createdAt;
+      latestUser = user;
+    }
+  }
+
+  return {
+    adminCount,
+    activeCount,
+    pausedCount,
+    inactiveCount,
+    recentActivityCount,
+    sectionCount: sectionSet.size,
+    latestUser
+  };
+}
 
 // The directory keeps both absolute and relative dates because operators need
 // precise timestamps when editing, but faster scanning when browsing the list.
@@ -79,8 +155,12 @@ export function AdminUsersPage() {
   const updateSectionMutation = useAdminUserSectionMutation();
   const deleteUserMutation = useDeleteAdminUserMutation();
   const { status, setStatus } = useStatusFeedback();
+  const [userPendingDelete, setUserPendingDelete] = useState(null);
+  const [deleteDialogStatus, setDeleteDialogStatus] = useState(null);
   const users = usersQuery.data?.items ?? [];
   const isRefreshing = usersQuery.isFetching;
+  const usersSummary = useMemo(() => buildUsersSummary(users), [users]);
+  const usersNeedingFollowUp = usersSummary.pausedCount + usersSummary.inactiveCount;
 
   async function handleRefresh() {
     await usersQuery.refetch();
@@ -151,22 +231,44 @@ export function AdminUsersPage() {
     );
   }
 
-  async function handleDeleteUser(user) {
-    const confirmed = window.confirm(
-      `Eliminar a ${user.fullName} del directorio interno? Esta accion cerrara sus sesiones activas.`
-    );
+  function openDeleteUserDialog(user) {
+    setDeleteDialogStatus(null);
+    setUserPendingDelete(user);
+  }
 
-    if (!confirmed) {
+  function closeDeleteUserDialog({ force = false } = {}) {
+    if (!force && deleteUserMutation.isPending) {
       return;
     }
 
-    await runMutation(
-      deleteUserMutation,
-      {
-        userId: user.userId
-      },
-      "No se pudo eliminar el usuario."
-    );
+    setDeleteDialogStatus(null);
+    setUserPendingDelete(null);
+  }
+
+  async function handleDeleteUser() {
+    if (!userPendingDelete) {
+      return;
+    }
+
+    try {
+      const result = await deleteUserMutation.mutateAsync({
+        userId: userPendingDelete.userId
+      });
+
+      setStatus({
+        tone: "success",
+        message: result.message ?? "Usuario eliminado correctamente."
+      });
+      closeDeleteUserDialog({ force: true });
+    } catch (mutationError) {
+      setDeleteDialogStatus({
+        tone: "warning",
+        message:
+          mutationError instanceof Error
+            ? mutationError.message
+            : "No se pudo eliminar el usuario."
+      });
+    }
   }
 
   usePageMetadata({
@@ -176,8 +278,74 @@ export function AdminUsersPage() {
   });
 
   return (
-    <section className="admin-users-page">
+    <section className="admin-users-page" aria-labelledby="admin-users-title">
       {status ? <StatusNotice tone={status.tone}>{status.message}</StatusNotice> : null}
+
+      <div className="admin-users-overview-grid">
+        <section className="admin-users-summary-card" aria-labelledby="admin-users-title">
+          <p className="eyebrow">Usuarios</p>
+          <h1 id="admin-users-title">Panel de usuarios</h1>
+
+          <div className="admin-users-summary-grid">
+            <article className="admin-users-summary-stat">
+              <span className="admin-users-summary-label">Usuarios</span>
+              <strong>{usersQuery.isLoading ? "..." : users.length}</strong>
+            </article>
+            <article className="admin-users-summary-stat">
+              <span className="admin-users-summary-label">Admin</span>
+              <strong>{usersQuery.isLoading ? "..." : usersSummary.adminCount}</strong>
+            </article>
+            <article className="admin-users-summary-stat">
+              <span className="admin-users-summary-label">Secciones</span>
+              <strong>{usersQuery.isLoading ? "..." : usersSummary.sectionCount}</strong>
+            </article>
+          </div>
+
+          <p className="admin-users-summary-note">
+            {usersQuery.isLoading
+              ? "Estamos preparando el resumen del directorio."
+              : usersSummary.latestUser
+                ? `Ultima alta registrada: ${usersSummary.latestUser.fullName}`
+                : "Todavia no hay usuarios cargados en el directorio."}
+          </p>
+        </section>
+
+        <section className="admin-users-pulse-card" aria-labelledby="admin-users-pulse-title">
+          <div>
+            <p className="eyebrow">Operativa</p>
+            <h2 id="admin-users-pulse-title">Pulso rapido</h2>
+          </div>
+
+          <dl className="admin-users-pulse-list">
+            <div>
+              <dt>Activos</dt>
+              <dd>{usersQuery.isLoading ? "..." : usersSummary.activeCount}</dd>
+            </div>
+            <div>
+              <dt>En pausa</dt>
+              <dd>{usersQuery.isLoading ? "..." : usersSummary.pausedCount}</dd>
+            </div>
+            <div>
+              <dt>Inactivos</dt>
+              <dd>{usersQuery.isLoading ? "..." : usersSummary.inactiveCount}</dd>
+            </div>
+            <div>
+              <dt>Actividad 7d</dt>
+              <dd>{usersQuery.isLoading ? "..." : usersSummary.recentActivityCount}</dd>
+            </div>
+          </dl>
+
+          <p className="admin-users-pulse-note">
+            {usersQuery.isLoading
+              ? "Preparando el pulso operativo del equipo."
+              : usersNeedingFollowUp
+                ? `${usersNeedingFollowUp} cuentas requieren seguimiento operativo.`
+                : usersSummary.recentActivityCount
+                  ? `${usersSummary.recentActivityCount} cuentas con actividad en la ultima semana.`
+                  : "No hay incidencias operativas ahora mismo."}
+          </p>
+        </section>
+      </div>
 
       <AdminUsersDirectorySection
         users={users}
@@ -189,7 +357,7 @@ export function AdminUsersPage() {
         onChangeRoles={handleRoleChange}
         onChangeSection={handleSectionChange}
         onChangeOperationalStatus={handleOperationalStatusChange}
-        onDeleteUser={handleDeleteUser}
+        onDeleteUser={openDeleteUserDialog}
         updateOperationalStatusMutation={updateOperationalStatusMutation}
         updateRolesMutation={updateRolesMutation}
         updateSectionMutation={updateSectionMutation}
@@ -197,6 +365,33 @@ export function AdminUsersPage() {
         formatDateTime={formatDateTime}
         formatRelativeDate={formatRelativeDate}
       />
+
+      {userPendingDelete ? (
+        <ConfirmDialog
+          title="Eliminar usuario"
+          titleId="admin-user-delete-dialog-title"
+          eyebrow="Usuarios"
+          description={(
+            <span>
+              Vas a eliminar a <strong>{userPendingDelete.fullName}</strong> del directorio interno. Esta accion cerrara sus sesiones activas.
+            </span>
+          )}
+          status={deleteDialogStatus}
+          pending={deleteUserMutation.isPending}
+          pendingLabel="Eliminando..."
+          confirmLabel="Confirmar eliminacion"
+          closeLabel="Cerrar confirmacion"
+          onClose={closeDeleteUserDialog}
+          onConfirm={handleDeleteUser}
+        >
+          <div className="event-delete-summary">
+            <p className="event-delete-summary-label">Email</p>
+            <p className="event-delete-summary-value">{userPendingDelete.email}</p>
+            <p className="event-delete-summary-label">Seccion</p>
+            <p className="event-delete-summary-value">{userPendingDelete.section || "Sin seccion"}</p>
+          </div>
+        </ConfirmDialog>
+      ) : null}
     </section>
   );
 }

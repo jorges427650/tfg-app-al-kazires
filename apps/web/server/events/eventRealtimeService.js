@@ -18,6 +18,7 @@
  * AKZ-DOC:END */
 import { getDbPool } from "../db/pool.js";
 import { appConfig } from "../config/env.js";
+import { createDomainError } from "../shared/domainError.js";
 
 const EVENT_RUNTIME_STATE_ID = 1;
 const VERSION_POLL_INTERVAL_MS = 3000;
@@ -30,10 +31,7 @@ let heartbeatTimer = null;
 let isPolling = false;
 
 function createStreamLimitError(code, message) {
-  const error = new Error(message);
-  error.code = code;
-  error.status = 429;
-  return error;
+  return createDomainError(code, message, 429);
 }
 
 function writeEvent(res, eventName, payload) {

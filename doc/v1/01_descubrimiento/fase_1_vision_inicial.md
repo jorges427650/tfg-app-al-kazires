@@ -123,7 +123,7 @@ AKZ-DOC:END -->
 
 ## 6.1. Hitos temporales acordados
 - Fecha objetivo de salida de v1: **2026-05-31**.
-- Horizonte de evaluaciÃ³n de mejora de asistencia: **2027-05-31**.
+- Horizonte de evaluación de mejora de asistencia: **2027-05-31**.
 
 ## 7. Restricciones conocidas
 - Tiempo: fecha de MVP cerrada en **2026-05-31**.

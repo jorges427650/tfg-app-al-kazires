@@ -10,24 +10,27 @@
         "dev": "concurrently -k -n client,server -c red,blue \"npm:dev:client\" \"npm:dev:server\"",
         "dev:client": "vite --port 5173",
         "dev:server": "node --watch server.js",
-    "build": "vite build",
-    "arch:check": "node ./scripts/check-architecture.js",
-    "db:migrate": "node ./scripts/dbmate.js up",
+        "build": "vite build",
+        "arch:check": "node ./scripts/check-architecture.js",
+        "db:migrate": "node ./scripts/dbmate.js up",
         "db:rollback": "node ./scripts/dbmate.js down",
         "db:status": "node ./scripts/dbmate.js status",
         "db:dump": "node ./scripts/dbmate.js dump",
         "db:new": "node ./scripts/dbmate.js new",
         "bootstrap:admin": "node ./scripts/bootstrap-admin.js",
         "media:materialize-users": "node ./scripts/materialize-legacy-user-media.js",
-    "preview": "vite preview --port 4173",
-    "start": "node server.js",
-    "test:server": "node ./scripts/run-server-tests.js",
-    "postinstall": "node ./scripts/deploy-prepare.js"
-  },
+        "preview": "vite preview --port 4173",
+        "start": "node server.js",
+        "test:server": "node ./scripts/run-server-tests.js",
+        "postinstall": "node ./scripts/deploy-prepare.js"
+    },
     "dependencies": {
         "@date-fns/tz": "^1.4.1",
+        "@fontsource-variable/manrope": "^5.2.8",
+        "@fontsource-variable/space-grotesk": "^5.2.10",
         "@tanstack/react-query": "^5.90.21",
         "@vitejs/plugin-react": "^5.1.4",
+        "animejs": "^4.3.6",
         "date-fns": "^4.1.0",
         "dotenv": "^17.3.1",
         "express": "^5.2.1",
@@ -42,11 +45,13 @@
         "react-router-dom": "^7.13.1",
         "vite": "^7.3.2",
         "vite-plugin-pwa": "^1.2.0",
+        "web-push": "^3.6.7",
         "zod": "^4.3.6"
     },
     "overrides": {
         "@rollup/plugin-terser": "1.0.0",
-        "lodash": "4.18.1"
+        "lodash": "4.18.1",
+        "postcss": "8.5.12"
     },
     "devDependencies": {
         "concurrently": "^9.2.1"

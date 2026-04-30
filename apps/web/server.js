@@ -66,12 +66,14 @@ async function bootstrap() {
     { appConfig, databaseConfig },
     { ensureRuntimeDatabaseReady },
     { createApp },
-    { startEventMediaRetentionService }
+    { startEventMediaRetentionService },
+    { startNotificationSchedulerService }
   ] = await Promise.all([
     import("./server/config/env.js"),
     import("./server/db/runtimeSchemaValidation.js"),
     import("./server/app.js"),
-    import("./server/events/eventMediaRetentionService.js")
+    import("./server/events/eventMediaRetentionService.js"),
+    import("./server/notifications/notificationSchedulerService.js")
   ]);
 
   if (databaseConfig.configured) {
@@ -80,6 +82,7 @@ async function bootstrap() {
 
   const app = createApp();
   const stopEventMediaRetentionService = startEventMediaRetentionService();
+  const stopNotificationSchedulerService = startNotificationSchedulerService();
 
   const server = app.listen(appConfig.port, host, () => {
     console.log(
@@ -89,6 +92,7 @@ async function bootstrap() {
 
   server.on("close", () => {
     stopEventMediaRetentionService?.();
+    stopNotificationSchedulerService?.();
   });
 }
 

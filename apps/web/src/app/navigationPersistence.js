@@ -16,6 +16,8 @@
  * - readLastAppPath()
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
+import { normalizeUnavailableWorkspacePath } from "./workspaceFeatureFlags.js";
+
 const LAST_APP_PATH_KEY = "al-kazires:last-app-path";
 
 function buildFullPath(pathname, search = "", hash = "") {
@@ -23,7 +25,7 @@ function buildFullPath(pathname, search = "", hash = "") {
 }
 
 function normalizeLegacyAppPath(path) {
-  const value = String(path ?? "");
+  const value = normalizeUnavailableWorkspacePath(path);
 
   if (!value) {
     return value;

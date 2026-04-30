@@ -1,4 +1,4 @@
-<!-- AKZ-DOC:BEGIN
+﻿<!-- AKZ-DOC:BEGIN
 ------------------------------------------------------------------------------
 Archivo: doc/legal/checklist_validacion_juridica.md
 Modulo principal: doc
@@ -24,22 +24,25 @@ Puntos de entrada / bloques principales:
 AKZ-DOC:END -->
 # Checklist de validacion juridica previa a publicacion
 
-**Fecha:** 2026-03-12  
+**Fecha:** 2026-04-29
 **Estado:** Pendiente
 
 ## 1. Datos del responsable
 
-- [ ] Confirmar denominacion legal exacta.
-- [ ] Confirmar CIF/NIF.
-- [ ] Confirmar domicilio social completo.
-- [ ] Confirmar domicilio a efectos de notificaciones si es distinto.
+- [x] Localizar denominacion publica usada en el aviso legal corporativo: `GRUPO SCOUT 462 AL-KAZIRES`.
+- [x] Localizar CIF/NIF publico: `G10150035`.
+- [x] Localizar domicilio publico a efectos de contacto: `Apartado de Correos no 6016, 10005 Caceres`.
+- [x] Localizar telefono publico de contacto: `606026733`.
+- [ ] Confirmar denominacion registral exacta si difiere de la denominacion publica.
+- [ ] Confirmar domicilio social registral completo si difiere del domicilio de contacto.
+- [ ] Confirmar domicilio a efectos de notificaciones si es distinto del apartado postal publicado.
 - [ ] Confirmar datos registrales si se desea incluirlos en terminos.
 - [ ] Confirmar cargo/persona responsable de la app.
 - [ ] Confirmar si existe `DPD/DPO` o si no aplica.
 
 ## 2. Canales de contacto
 
-- [ ] Confirmar correo general del grupo.
+- [x] Localizar correo general publico del grupo: `al-kazires@al-kazires.org`.
 - [ ] Confirmar correo especifico para privacidad/derechos.
 - [ ] Confirmar correo de soporte tecnico.
 - [ ] Confirmar canal para incidentes de seguridad.
@@ -50,7 +53,8 @@ AKZ-DOC:END -->
 - [x] Confirmado: el alta base se hace por verificacion de correo con PIN sin aprobacion admin.
 - [x] Confirmado: Google OAuth queda fuera del flujo base actual.
 - [ ] Confirmar si el MFA se activara en v1 o en una fase posterior.
-- [ ] Confirmar si habra notificaciones push y/o correos transaccionales en produccion.
+- [x] Confirmado: hay notificaciones in-app, SSE y push opcional por dispositivo.
+- [ ] Confirmar proveedor final de correos transaccionales en produccion.
 - [ ] Confirmar si la app tratara datos de menores como usuarios directos o solo de adultos del grupo.
 
 ## 4. Seguridad y sesiones
@@ -80,14 +84,15 @@ AKZ-DOC:END -->
 
 ## 7. Cookies y almacenamiento local
 
-- [ ] Confirmar si solo se usan cookies tecnicas/de sesion.
-- [ ] Confirmar si la PWA usa cache local/service worker en produccion.
+- [x] Confirmado: la app usa cookie tecnica/de sesion y almacenamiento local operativo.
+- [x] Confirmado: la PWA usa service worker/cache tecnica en produccion.
 - [ ] Confirmar si se usara alguna tecnologia no tecnica que requiera consentimiento adicional.
 
 ## 8. Publicacion
 
+- [x] Revisar coherencia entre documentos y flujos reales de la app.
 - [ ] Revisar redaccion final por la asociacion.
-- [ ] Revisar coherencia entre documentos y flujos reales de la app.
 - [ ] Asignar numero de version definitivo.
 - [ ] Fijar fecha de entrada en vigor.
-- [ ] Integrar el texto definitivo dentro de la app y registrar aceptaciones por version.
+- [x] Integrar textos legales completos dentro de la app.
+- [ ] Registrar aceptaciones por version definitiva cuando se cierre la version legal.

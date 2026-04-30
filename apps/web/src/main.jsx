@@ -19,6 +19,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/space-grotesk";
 import { router } from "./app/router.jsx";
 import { AppProviders } from "./app/providers/AppProviders.jsx";
 import "./shared/styles/tokens.css";

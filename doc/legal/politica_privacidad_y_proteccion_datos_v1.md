@@ -1,4 +1,4 @@
-<!-- AKZ-DOC:BEGIN
+﻿<!-- AKZ-DOC:BEGIN
 ------------------------------------------------------------------------------
 Archivo: doc/legal/politica_privacidad_y_proteccion_datos_v1.md
 Modulo principal: doc
@@ -25,10 +25,13 @@ Puntos de entrada / bloques principales:
 AKZ-DOC:END -->
 # Politica de privacidad y proteccion de datos de Al-Kazires-App (v1)
 
-**Version:** 0.9  
-**Fecha de redaccion:** 2026-03-12  
-**Estado:** Borrador detallado pendiente de validacion juridica  
+**Version:** 0.95
+**Fecha de redaccion:** 2026-03-12
+**Ultima revision:** 2026-04-29
+**Estado:** Base detallada pendiente de validacion juridica final
 **Aplicacion afectada:** `https://app.al-kazires.org`
+
+> Nota 2026-04-29: la version visible en la app se mantiene en `apps/web/src/legal/legalDocuments.js` e incorpora aviso legal, privacidad por capas, proteccion de datos operativa, cookies/almacenamiento y terminos de uso. La matriz de cumplimiento actual esta en `doc/legal/matriz_cumplimiento_rgpd_lopdgdd_lssi_v1.md`.
 
 ## 1. Objeto de esta politica
 
@@ -36,14 +39,17 @@ La presente Politica de Privacidad y Proteccion de Datos informa, con el nivel d
 
 ## 2. Identidad del responsable del tratamiento
 
-A falta de cierre definitivo de los datos identificativos, este borrador se apoya en la informacion publica localizada del grupo.
+Este borrador se apoya en la informacion publica localizada en el aviso legal corporativo del grupo.
 
-**Responsable provisional a efectos del borrador**
+**Responsable a efectos del borrador**
 
-- **Denominacion:** `Asociacion Grupo Scout Al-Kazires 462`
+- **Denominacion publica:** `GRUPO SCOUT 462 AL-KAZIRES`
+- **CIF/NIF publicado:** `G10150035`
 - **Correo publico identificado:** `al-kazires@al-kazires.org`
-- **Ubicacion publica identificada en fuentes abiertas:** `C/ Santa Teresa de Jesus, frente al numero 4, 10003 Caceres` (dato pendiente de validacion)
-- **Datos que deben validarse antes de publicar:** CIF/NIF, domicilio social completo, cargo responsable, datos registrales y canal especifico para privacidad/derechos
+- **Domicilio publico a efectos de contacto:** `Apartado de Correos no 6016, 10005 Caceres`
+- **Telefono publico de contacto:** `606026733`
+- **Fuente publica usada:** `https://al-kazires.org/aviso-legal/`
+- **Datos que deben validarse antes de publicar:** denominacion registral exacta si difiere de la publica, domicilio social registral, cargo responsable, datos registrales y canal especifico para privacidad/derechos
 
 Hasta completar esa validacion, este documento no debe considerarse version juridica final publicada.
 

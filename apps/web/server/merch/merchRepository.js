@@ -12,7 +12,7 @@
  * - apps/web/domain/access/roleAccess.js
  * - apps/web/domain/merch/merchCatalog.js
  * - apps/web/domain/merch/merchModel.js
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/db/pool.js
  * - apps/web/server/media/imageReference.js
  * - apps/web/server/media/mediaStorage.js
@@ -45,7 +45,7 @@ import {
   normalizeMerchOptionArray,
   normalizeMerchSpecifications
 } from "../../domain/merch/merchModel.js";
-import { createDomainError } from "../auth/shared/domainError.js";
+import { createDomainError } from "../shared/domainError.js";
 import { getDbPool } from "../db/pool.js";
 import {
   isImageDataUrl,
@@ -53,6 +53,7 @@ import {
   normalizeOptionalImageReference
 } from "../media/imageReference.js";
 import { deleteManagedMediaFile, resolveManagedImageReference } from "../media/mediaStorage.js";
+import { resolveReadableImageReference } from "../media/readableImageReference.js";
 
 const MERCH_RUNTIME_STATE_ID = 1;
 const MERCH_MEDIA_CATEGORY = "merch/items";
@@ -190,6 +191,13 @@ function collectManagedGalleryImageReferences(colorVariants) {
   return collectedReferences;
 }
 
+function buildMerchPhotoFileNameBase(variant, photo) {
+  return [variant?.colorId, photo?.view ?? photo?.photoId]
+    .map((value) => String(value ?? "").trim())
+    .filter(Boolean)
+    .join("-");
+}
+
 async function resolveMerchColorVariantImageReferences(itemId, colorVariants, createdImageReferences) {
   const nextVariants = [];
 
@@ -198,17 +206,19 @@ async function resolveMerchColorVariantImageReferences(itemId, colorVariants, cr
 
     for (const photo of Array.isArray(variant.gallery) ? variant.gallery : []) {
       const normalizedImageUrl = normalizeOptionalImageReference(photo?.imageUrl);
+      const fileNameBase = buildMerchPhotoFileNameBase(variant, photo);
       let nextImageUrl = null;
 
       if (normalizedImageUrl) {
         nextImageUrl = isImageDataUrl(normalizedImageUrl)
           ? await resolveManagedImageReference({
               value: normalizedImageUrl,
-              category: `${MERCH_MEDIA_CATEGORY}/${itemId}`
+              category: `${MERCH_MEDIA_CATEGORY}/${itemId}`,
+              fileNameBase
             })
           : normalizedImageUrl;
 
-        if (isImageDataUrl(normalizedImageUrl) && nextImageUrl) {
+        if (isImageDataUrl(normalizedImageUrl) && nextImageUrl && !fileNameBase) {
           createdImageReferences.push(nextImageUrl);
         }
       }
@@ -382,6 +392,37 @@ function mapMerchRow(row) {
     fitTags: [garmentType],
     lengths: [MERCH_SINGLE_LENGTH],
     defaultLength: MERCH_SINGLE_LENGTH
+  };
+}
+
+async function resolveReadableMerchColorVariants(colorVariants, updatedAt) {
+  const nextVariants = [];
+
+  for (const variant of Array.isArray(colorVariants) ? colorVariants : []) {
+    const gallery = [];
+
+    for (const photo of Array.isArray(variant.gallery) ? variant.gallery : []) {
+      gallery.push({
+        ...photo,
+        imageUrl: await resolveReadableImageReference(photo?.imageUrl, updatedAt)
+      });
+    }
+
+    nextVariants.push({
+      ...variant,
+      gallery
+    });
+  }
+
+  return nextVariants;
+}
+
+async function mapReadableMerchRow(row) {
+  const item = mapMerchRow(row);
+
+  return {
+    ...item,
+    colorVariants: await resolveReadableMerchColorVariants(item.colorVariants, row.updatedAt)
   };
 }
 
@@ -599,7 +640,7 @@ export async function listReadableMerchItems(session) {
     params
   );
 
-  return rows.map(mapMerchRow);
+  return Promise.all(rows.map(mapReadableMerchRow));
 }
 
 export async function getReadableMerchItemById(session, itemId) {
@@ -628,7 +669,7 @@ export async function getReadableMerchItemById(session, itemId) {
       );
     }
 
-    return mapMerchRow(row);
+    return mapReadableMerchRow(row);
   } finally {
     connection.release();
   }
@@ -649,7 +690,7 @@ export async function listWishlistItems(session) {
     [session?.userId ?? "", ...params]
   );
 
-  return rows.map(mapMerchRow);
+  return Promise.all(rows.map(mapReadableMerchRow));
 }
 
 export async function addItemToWishlist(session, itemId) {
@@ -756,7 +797,6 @@ export async function updateMerchItem(itemId, payload, actorUserId = null) {
 
   const connection = await getDbPool().getConnection();
   const createdImageReferences = [];
-  let obsoleteManagedImageReferences = [];
 
   try {
     await connection.beginTransaction();
@@ -784,9 +824,9 @@ export async function updateMerchItem(itemId, payload, actorUserId = null) {
       nextItem.colorVariants,
       createdImageReferences
     );
-    const nextManagedImageReferences = collectManagedGalleryImageReferences(materializedColorVariants);
-    const previousManagedImageReferences = collectManagedGalleryImageReferences(existingItem.colorVariants);
 
+    // Keep replaced gallery media available for stale tabs and installed PWAs
+    // that may still render previous URLs before their API cache refreshes.
     await connection.execute(
       `
         UPDATE merch_items
@@ -816,7 +856,8 @@ export async function updateMerchItem(itemId, payload, actorUserId = null) {
           default_length = ?,
           sort_order = ?,
           is_published = ?,
-          updated_by = ?
+          updated_by = ?,
+          updated_at = UTC_TIMESTAMP(3)
         WHERE item_id = ?
         LIMIT 1
       `,
@@ -853,10 +894,6 @@ export async function updateMerchItem(itemId, payload, actorUserId = null) {
 
     await touchMerchRuntimeState(connection);
     await connection.commit();
-
-    obsoleteManagedImageReferences = previousManagedImageReferences.filter(
-      (imageReference) => !nextManagedImageReferences.includes(imageReference)
-    );
   } catch (error) {
     try {
       await connection.rollback();
@@ -866,10 +903,6 @@ export async function updateMerchItem(itemId, payload, actorUserId = null) {
     throw error;
   } finally {
     connection.release();
-  }
-
-  if (obsoleteManagedImageReferences.length) {
-    await cleanupManagedMediaFiles(obsoleteManagedImageReferences);
   }
 
   return getReadableMerchItemById(

@@ -11,7 +11,7 @@
  * - doc/internal/README.md
  * - apps/web/server/db/pool.js
  * - apps/web/server/db/runtimeSchemaValidation.js
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/auth/authorization/bootstrapRepository.js
  * - apps/web/server/auth/shared/identityNormalization.js
  *
@@ -25,7 +25,8 @@
 import { randomUUID } from "node:crypto";
 import { getDbPool } from "../../db/pool.js";
 import { ensureRuntimeDatabaseReady } from "../../db/runtimeSchemaValidation.js";
-import { createDomainError } from "../shared/domainError.js";
+import { createDomainError } from "../../shared/domainError.js";
+import { notifyAdminUserCreated } from "../../notifications/domainNotifications.js";
 import {
   assignRolesToUser,
   getRoleRowsByCode,
@@ -135,6 +136,8 @@ export async function approveRegistrationRequest({ requestId, roleCodes, reviewe
 
   const assignedRoleCodes = Array.from(new Set(["SCOUTER", ...roleCodes]));
   const connection = await getDbPool().getConnection();
+  let createdUserNotificationPayload = null;
+  let result;
 
   try {
     await connection.beginTransaction();
@@ -206,7 +209,14 @@ export async function approveRegistrationRequest({ requestId, roleCodes, reviewe
 
     await connection.commit();
 
-    return {
+    createdUserNotificationPayload = {
+      userId,
+      fullName: pendingRequest.requested_full_name,
+      email: pendingRequest.requested_email,
+      actorUserId: reviewerId
+    };
+
+    result = {
       requestId,
       status: "APPROVED",
       approvedUserId: userId,
@@ -221,6 +231,9 @@ export async function approveRegistrationRequest({ requestId, roleCodes, reviewe
   } finally {
     connection.release();
   }
+
+  await notifyAdminUserCreated(createdUserNotificationPayload);
+  return result;
 }
 
 export async function rejectRegistrationRequest({ requestId, reviewReason, reviewerId = null }) {

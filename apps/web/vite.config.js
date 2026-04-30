@@ -36,16 +36,18 @@ export default defineConfig(({ mode }) => {
       react(),
       VitePWA({
         registerType: "autoUpdate",
-        workbox: {
-          cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
-          navigateFallbackDenylist: [/^\/acceso(?:\/|$)/, /^\/activar(?:\/|$)/, /^\/recuperar(?:\/|$)/]
+        strategies: "injectManifest",
+        srcDir: "src/service-worker",
+        filename: "sw.js",
+        injectManifest: {
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest,woff2}"]
         },
         includeAssets: [
           "favicon.png",
           "icons/pwa-192x192.png",
           "icons/pwa-512x512.png",
+          "icons/pwa-maskable-192x192.png",
+          "icons/pwa-maskable-512x512.png",
           "icons/apple-touch-icon.png"
         ],
         manifest: {
@@ -69,7 +71,13 @@ export default defineConfig(({ mode }) => {
               type: "image/png"
             },
             {
-              src: "/icons/pwa-512x512.png",
+              src: "/icons/pwa-maskable-192x192.png",
+              sizes: "192x192",
+              type: "image/png",
+              purpose: "maskable"
+            },
+            {
+              src: "/icons/pwa-maskable-512x512.png",
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable"
@@ -91,6 +99,10 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true
         },
         "/health": {
+          target: "http://localhost:3000",
+          changeOrigin: true
+        },
+        "/media": {
           target: "http://localhost:3000",
           changeOrigin: true
         }

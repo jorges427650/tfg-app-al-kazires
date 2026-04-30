@@ -22,7 +22,7 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { randomUUID } from "node:crypto";
-import { promises as fs } from "node:fs";
+import { constants as fsConstants, promises as fs } from "node:fs";
 import path from "node:path";
 import { appConfig } from "../config/env.js";
 import { isImageDataUrl, isManagedImageReference, normalizeOptionalImageReference } from "./imageReference.js";
@@ -35,6 +35,7 @@ const IMAGE_EXTENSION_BY_MIME = {
   webp: "webp"
 };
 export const MAX_MANAGED_IMAGE_BYTES = 512 * 1024;
+const MAX_MANAGED_FILE_NAME_BASE_LENGTH = 120;
 
 function hasBufferPrefix(buffer, prefix) {
   if (!Buffer.isBuffer(buffer) || buffer.length < prefix.length) {
@@ -100,13 +101,28 @@ function buildManagedPublicPath(category, fileName) {
   return `${appConfig.mediaPublicBaseUrl}/${normalizedCategory}/${fileName}`;
 }
 
+function normalizeManagedFileNameBase(value) {
+  const normalizedValue = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, MAX_MANAGED_FILE_NAME_BASE_LENGTH);
+
+  return normalizedValue || randomUUID();
+}
+
+function buildManagedImageFileName(imageExtension, fileNameBase) {
+  return `${normalizeManagedFileNameBase(fileNameBase)}.${imageExtension}`;
+}
+
 function isPathWithinDirectory(basePath, candidatePath) {
   const relativePath = path.relative(basePath, candidatePath);
 
   return relativePath === "" || (!relativePath.startsWith("..") && !path.isAbsolute(relativePath));
 }
 
-function resolveManagedFilePath(publicPath) {
+function resolveManagedFilePath(publicPath, storageDir = appConfig.mediaStorageDir) {
   const normalizedValue = normalizeOptionalImageReference(publicPath);
 
   if (!isManagedImageReference(normalizedValue)) {
@@ -121,16 +137,38 @@ function resolveManagedFilePath(publicPath) {
     return null;
   }
 
-  const absolutePath = path.resolve(appConfig.mediaStorageDir, ...relativePath.split("/"));
+  const normalizedStorageDir =
+    typeof storageDir === "string" && storageDir.trim().length ? path.normalize(storageDir) : null;
 
-  if (!isPathWithinDirectory(appConfig.mediaStorageDir, absolutePath)) {
+  if (!normalizedStorageDir) {
+    return null;
+  }
+
+  const absolutePath = path.resolve(normalizedStorageDir, ...relativePath.split("/"));
+
+  if (!isPathWithinDirectory(normalizedStorageDir, absolutePath)) {
     return null;
   }
 
   return absolutePath;
 }
 
-export async function storeImageDataUrl({ dataUrl, category }) {
+function buildManagedStorageDirectories({
+  storageDir = appConfig.mediaStorageDir,
+  fallbackStorageDir = appConfig.mediaFallbackStorageDir
+} = {}) {
+  return Array.from(
+    new Set(
+      [storageDir, fallbackStorageDir]
+        .filter((value) => typeof value === "string")
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .map((value) => path.normalize(value))
+    )
+  );
+}
+
+export async function storeImageDataUrl({ dataUrl, category, fileNameBase = null }) {
   const normalizedDataUrl = normalizeOptionalImageReference(dataUrl);
   const match = IMAGE_DATA_URL_CAPTURE_PATTERN.exec(normalizedDataUrl ?? "");
 
@@ -145,7 +183,7 @@ export async function storeImageDataUrl({ dataUrl, category }) {
     throw new Error("The provided image exceeds the supported managed size limit.");
   }
 
-  const publicPath = buildManagedPublicPath(category, `${randomUUID()}.${imageExtension}`);
+  const publicPath = buildManagedPublicPath(category, buildManagedImageFileName(imageExtension, fileNameBase));
   const absolutePath = resolveManagedFilePath(publicPath);
 
   if (!absolutePath) {
@@ -188,7 +226,30 @@ export async function deleteManagedMediaFile(imageReference) {
   }
 }
 
-export async function resolveManagedImageReference({ value, category }) {
+export async function findManagedMediaFilePath(imageReference, options = {}) {
+  const managedStorageDirectories = buildManagedStorageDirectories(options);
+
+  for (const managedStorageDirectory of managedStorageDirectories) {
+    const absolutePath = resolveManagedFilePath(imageReference, managedStorageDirectory);
+
+    if (!absolutePath) {
+      continue;
+    }
+
+    try {
+      await fs.access(absolutePath, fsConstants.R_OK);
+      return absolutePath;
+    } catch {}
+  }
+
+  return null;
+}
+
+export async function hasManagedMediaFile(imageReference, options = {}) {
+  return Boolean(await findManagedMediaFilePath(imageReference, options));
+}
+
+export async function resolveManagedImageReference({ value, category, fileNameBase = null }) {
   const normalizedValue = normalizeOptionalImageReference(value);
 
   if (!normalizedValue) {
@@ -205,6 +266,7 @@ export async function resolveManagedImageReference({ value, category }) {
 
   return storeImageDataUrl({
     dataUrl: normalizedValue,
-    category
+    category,
+    fileNameBase
   });
 }

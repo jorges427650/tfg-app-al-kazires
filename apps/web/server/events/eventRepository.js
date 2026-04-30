@@ -10,7 +10,7 @@
  * Referencias directas:
  * - doc/internal/README.md
  * - apps/web/server/db/pool.js
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/media/mediaStorage.js
  * - apps/web/server/media/imageReference.js
  * - apps/web/domain/access/roleAccess.js
@@ -30,12 +30,24 @@
  * AKZ-DOC:END */
 import { randomUUID } from "node:crypto";
 import { getDbPool } from "../db/pool.js";
-import { createDomainError } from "../auth/shared/domainError.js";
-import { deleteManagedMediaFile, resolveManagedImageReference } from "../media/mediaStorage.js";
-import { isImageDataUrl, isManagedImageReference, normalizeOptionalImageReference } from "../media/imageReference.js";
-import { EVENT_MANAGER_ROLE_CODES, hasAnyRole } from "../../domain/access/roleAccess.js";
+import { createDomainError } from "../shared/domainError.js";
+import {
+  deleteManagedMediaFile,
+  resolveManagedImageReference
+} from "../media/mediaStorage.js";
+import {
+  isImageDataUrl,
+  isManagedImageReference,
+  normalizeOptionalImageReference
+} from "../media/imageReference.js";
+import { resolveReadableImageReference } from "../media/readableImageReference.js";
+import {
+  EVENT_CREATOR_ROLE_CODES,
+  EVENT_MANAGER_ROLE_CODES,
+  hasAnyRole
+} from "../../domain/access/roleAccess.js";
 import { getDefaultCoinRewardForEventType, getEventTypeLabel } from "../../domain/events/eventCatalog.js";
-import { formatSectionLabel } from "../../domain/organization/sectionCatalog.js";
+import { EVENT_SCOPE_CODES, formatSectionLabel } from "../../domain/organization/sectionCatalog.js";
 
 const EVENT_COVER_MEDIA_CATEGORY = "events/covers";
 const EVENT_RUNTIME_STATE_ID = 1;
@@ -47,43 +59,26 @@ export function canManageEvents(session) {
   return hasAnyRole(roleCodes, EVENT_MANAGER_ROLE_CODES);
 }
 
-function canReadAllEvents(session) {
-  return canManageEvents(session);
+function canCreateEvents(session) {
+  const roleCodes = session?.roleCodes ?? [];
+  return hasAnyRole(roleCodes, EVENT_CREATOR_ROLE_CODES);
 }
 
-function canReadUnpublishedEvents(session) {
-  return canManageEvents(session);
+function isSectionCoordinator(session) {
+  const roleCodes = session?.roleCodes ?? [];
+  return hasAnyRole(roleCodes, ["COORD_SECCION"]);
 }
 
-function appendVersionQuery(imageReference, updatedAt) {
-  if (typeof imageReference !== "string" || !imageReference.trim().length) {
-    return null;
-  }
+function normalizeSectionScope(value) {
+  const normalizedValue = String(value ?? "")
+    .trim()
+    .toLowerCase();
 
-  if (isImageDataUrl(imageReference)) {
-    return imageReference;
-  }
+  return normalizedValue.length ? normalizedValue : null;
+}
 
-  const versionSource = new Date(updatedAt);
-  const version = Number.isNaN(versionSource.getTime()) ? null : versionSource.getTime();
-
-  if (!version) {
-    return imageReference;
-  }
-
-  try {
-    if (imageReference.startsWith("/")) {
-      const url = new URL(imageReference, "http://local.app");
-      url.searchParams.set("v", String(version));
-      return `${url.pathname}${url.search}`;
-    }
-
-    const url = new URL(imageReference);
-    url.searchParams.set("v", String(version));
-    return url.toString();
-  } catch {
-    return imageReference;
-  }
+function isAllowedEventSectionScope(sectionScope) {
+  return Boolean(sectionScope) && EVENT_SCOPE_CODES.includes(sectionScope);
 }
 
 // Rows are mapped once here so every caller receives the same API shape and
@@ -94,7 +89,7 @@ function mapEventRow(row) {
     title: row.title,
     eventType: row.eventType,
     eventTypeLabel: getEventTypeLabel(row.eventType),
-    coverImageUrl: appendVersionQuery(row.coverImageUrl, row.updatedAt),
+    coverImageUrl: row.coverImageUrl ?? null,
     shortDescription: row.shortDescription,
     longDescription: row.longDescription,
     locationText: row.locationText,
@@ -110,28 +105,82 @@ function mapEventRow(row) {
   };
 }
 
-function buildReadableEventFilter(session) {
-  if (canReadUnpublishedEvents(session)) {
+export function buildReadableEventFilter(session) {
+  if (canManageEvents(session)) {
     return {
       whereClause: "WHERE 1 = 1",
       params: []
     };
   }
 
-  if (canReadAllEvents(session)) {
+  const sectionScope = normalizeSectionScope(session?.section);
+
+  if (isSectionCoordinator(session) && isAllowedEventSectionScope(sectionScope)) {
     return {
-      whereClause: "WHERE e.is_published = TRUE",
-      params: []
+      whereClause: `
+        WHERE e.section_scope_code = ?
+          OR (
+            e.is_published = TRUE
+            AND (e.section_scope_code IS NULL OR e.section_scope_code = 'kraal')
+          )
+      `,
+      params: [sectionScope]
     };
   }
 
   return {
     whereClause: `
       WHERE e.is_published = TRUE
-        AND (e.section_scope_code IS NULL OR e.section_scope_code = ?)
+        AND (
+          e.section_scope_code IS NULL
+          OR e.section_scope_code = 'kraal'
+          OR e.section_scope_code = ?
+        )
     `,
-    params: [session?.section ?? ""]
+    params: [sectionScope ?? ""]
   };
+}
+
+export function buildReadableEventByIdFilter(session) {
+  const { whereClause, params } = buildReadableEventFilter(session);
+  const readablePredicate = whereClause.trim().replace(/^WHERE\s+/i, "").trim();
+
+  return {
+    whereClause: `WHERE e.event_id = ? AND (${readablePredicate})`,
+    params
+  };
+}
+
+export function resolveEventCreationSectionScope(session, requestedSectionScope) {
+  const normalizedRequestedScope = normalizeSectionScope(requestedSectionScope);
+
+  if (canManageEvents(session)) {
+    return normalizedRequestedScope;
+  }
+
+  if (!canCreateEvents(session)) {
+    throw createDomainError("EVENT_CREATE_FORBIDDEN", "No tienes permisos para crear eventos.", 403);
+  }
+
+  const sessionSectionScope = normalizeSectionScope(session?.section);
+
+  if (!isAllowedEventSectionScope(sessionSectionScope)) {
+    throw createDomainError(
+      "EVENT_SCOPE_REQUIRED",
+      "Esta cuenta necesita una seccion valida para crear eventos en la agenda.",
+      403
+    );
+  }
+
+  if (normalizedRequestedScope && normalizedRequestedScope !== sessionSectionScope) {
+    throw createDomainError(
+      "EVENT_SCOPE_FORBIDDEN",
+      `Solo puedes crear eventos para ${formatSectionLabel(sessionSectionScope)}.`,
+      403
+    );
+  }
+
+  return sessionSectionScope;
 }
 
 // Legacy data may still hold inline data URLs. These helpers materialize them to
@@ -157,6 +206,17 @@ async function cleanupManagedMediaFiles(imageReferences) {
 
 function buildEventIdsPlaceholders(size) {
   return Array.from({ length: size }, () => "?").join(", ");
+}
+
+async function resolveReadableEventCoverImageUrl(imageReference, updatedAt) {
+  return resolveReadableImageReference(imageReference, updatedAt);
+}
+
+async function prepareReadableEventRow(row) {
+  return {
+    ...row,
+    coverImageUrl: await resolveReadableEventCoverImageUrl(row.coverImageUrl, row.updatedAt)
+  };
 }
 
 // Any write that changes event visibility or content bumps the runtime state so
@@ -190,7 +250,8 @@ async function materializeLegacyEventCoverReference(connection, row) {
     const nextCoverImageUrl = isImageDataUrl(normalizedCoverImageUrl)
       ? await resolveManagedImageReference({
           value: normalizedCoverImageUrl,
-          category: EVENT_COVER_MEDIA_CATEGORY
+          category: EVENT_COVER_MEDIA_CATEGORY,
+          fileNameBase: row.eventId
         })
       : normalizedCoverImageUrl;
 
@@ -239,7 +300,7 @@ async function materializeLegacyEventRows(connection, rows) {
   return items;
 }
 
-async function resolveEventCoverImageReference(coverImageUrl, createdImageReferences) {
+async function resolveEventCoverImageReference(coverImageUrl, eventId, createdImageReferences) {
   const normalizedCoverImageUrl = normalizeOptionalImageReference(coverImageUrl);
 
   if (!normalizedCoverImageUrl) {
@@ -249,11 +310,12 @@ async function resolveEventCoverImageReference(coverImageUrl, createdImageRefere
   const nextCoverImageUrl = isImageDataUrl(normalizedCoverImageUrl)
     ? await resolveManagedImageReference({
         value: normalizedCoverImageUrl,
-        category: EVENT_COVER_MEDIA_CATEGORY
+        category: EVENT_COVER_MEDIA_CATEGORY,
+        fileNameBase: eventId
       })
     : normalizedCoverImageUrl;
 
-  if (isImageDataUrl(normalizedCoverImageUrl) && nextCoverImageUrl) {
+  if (isImageDataUrl(normalizedCoverImageUrl) && nextCoverImageUrl && !eventId) {
     createdImageReferences.push(nextCoverImageUrl);
   }
 
@@ -294,8 +356,9 @@ export async function listReadableEvents(session) {
       params
     );
     const materializedRows = await materializeLegacyEventRows(connection, rows);
+    const readableRows = await Promise.all(materializedRows.map(prepareReadableEventRow));
 
-    return materializedRows.map(mapEventRow);
+    return readableRows.map(mapEventRow);
   } finally {
     connection.release();
   }
@@ -307,14 +370,15 @@ export async function getReadableEventById(session, eventId) {
   try {
     const eventRow = await getReadableEventRecord(connection, session, eventId);
     const materializedEventRow = await materializeLegacyEventCoverReference(connection, eventRow);
-    return mapEventRow(materializedEventRow);
+    const readableEventRow = await prepareReadableEventRow(materializedEventRow);
+    return mapEventRow(readableEventRow);
   } finally {
     connection.release();
   }
 }
 
 export async function getReadableEventRecord(connection, session, eventId) {
-  const { whereClause, params } = buildReadableEventFilter(session);
+  const { whereClause, params } = buildReadableEventByIdFilter(session);
   const [rows] = await connection.execute(
     `
       SELECT
@@ -334,7 +398,7 @@ export async function getReadableEventRecord(connection, session, eventId) {
         e.created_at AS createdAt,
         e.updated_at AS updatedAt
       FROM events e
-      ${whereClause.replace("WHERE", "WHERE e.event_id = ? AND")}
+      ${whereClause}
       LIMIT 1
     `,
     [eventId, ...params]
@@ -350,6 +414,7 @@ export async function getReadableEventRecord(connection, session, eventId) {
 }
 
 export async function createEvent({
+  session,
   title,
   eventType,
   coverImageUrl = null,
@@ -367,11 +432,12 @@ export async function createEvent({
   const normalizedCoinReward = Number.isInteger(coinReward)
     ? coinReward
     : getDefaultCoinRewardForEventType(eventType);
+  const resolvedSectionScope = resolveEventCreationSectionScope(session, sectionScope);
   const createdImageReferences = [];
   const connection = await getDbPool().getConnection();
 
   try {
-    const nextCoverImageUrl = await resolveEventCoverImageReference(coverImageUrl, createdImageReferences);
+    const nextCoverImageUrl = await resolveEventCoverImageReference(coverImageUrl, eventId, createdImageReferences);
 
     await connection.beginTransaction();
 
@@ -403,7 +469,7 @@ export async function createEvent({
         locationText,
         new Date(startsAt),
         new Date(endsAt),
-        sectionScope,
+        resolvedSectionScope,
         normalizedCoinReward,
         isPublished,
         createdBy
@@ -423,7 +489,7 @@ export async function createEvent({
   }
 
   return getReadableEventById(
-    {
+    session ?? {
       roleCodes: EVENT_MANAGER_ROLE_CODES,
       section: null
     },
@@ -452,17 +518,16 @@ export async function updateEvent(
     : getDefaultCoinRewardForEventType(eventType);
   const createdImageReferences = [];
   const connection = await getDbPool().getConnection();
-  let obsoleteManagedImageReference = null;
 
   try {
-    const nextCoverImageUrl = await resolveEventCoverImageReference(coverImageUrl, createdImageReferences);
+    const nextCoverImageUrl = await resolveEventCoverImageReference(coverImageUrl, eventId, createdImageReferences);
 
     await connection.beginTransaction();
 
     const [rows] = await connection.execute(
       `
         SELECT
-          cover_image_url AS coverImageUrl
+          event_id AS eventId
         FROM events
         WHERE event_id = ?
         LIMIT 1
@@ -477,8 +542,8 @@ export async function updateEvent(
       throw createDomainError("EVENT_NOT_FOUND", "No hemos encontrado el evento solicitado.", 404);
     }
 
-    const previousCoverImageUrl = normalizeOptionalImageReference(existingRow.coverImageUrl);
-
+    // Keep replaced media files available for stale tabs and installed PWAs
+    // that may still render the previous URL before their API cache refreshes.
     await connection.execute(
       `
         UPDATE events
@@ -493,7 +558,8 @@ export async function updateEvent(
           ends_at = ?,
           section_scope_code = ?,
           coin_reward = ?,
-          is_published = ?
+          is_published = ?,
+          updated_at = UTC_TIMESTAMP(3)
         WHERE event_id = ?
         LIMIT 1
       `,
@@ -515,14 +581,6 @@ export async function updateEvent(
 
     await touchEventRuntimeState(connection);
     await connection.commit();
-
-    if (
-      previousCoverImageUrl &&
-      previousCoverImageUrl !== nextCoverImageUrl &&
-      isManagedImageReference(previousCoverImageUrl)
-    ) {
-      obsoleteManagedImageReference = previousCoverImageUrl;
-    }
   } catch (error) {
     try {
       await connection.rollback();
@@ -531,10 +589,6 @@ export async function updateEvent(
     throw error;
   } finally {
     connection.release();
-  }
-
-  if (obsoleteManagedImageReference) {
-    await cleanupManagedMediaFiles(obsoleteManagedImageReference);
   }
 
   return getReadableEventById(

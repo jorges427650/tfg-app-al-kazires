@@ -1,4 +1,4 @@
-<!-- AKZ-DOC:BEGIN
+git p<!-- AKZ-DOC:BEGIN
 ------------------------------------------------------------------------------
 Archivo: doc/security/security_best_practices_report.md
 Modulo principal: doc
@@ -151,7 +151,7 @@ Why it matters:
 
 Evidence:
 
-- `SHOW GRANTS FOR CURRENT_USER()` executed on `u742757086_app_bd` on 2026-04-13
+- `SHOW GRANTS FOR CURRENT_USER()` executed on the production application schema on 2026-04-13
 
 Recommendation:
 

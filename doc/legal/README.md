@@ -15,7 +15,7 @@ Puntos de entrada / bloques principales:
 - Estado
 - Documentos incluidos
 - Nota importante
-- Datos pendientes de confirmar antes de publicacion definitiva
+- Datos publicos localizados y pendientes de confirmar antes de publicacion definitiva
 ------------------------------------------------------------------------------
 AKZ-DOC:END -->
 # Documentacion legal de la app
@@ -25,7 +25,7 @@ Este directorio agrupa los borradores legales de la app `Al-Kazires-App`.
 ## Estado
 
 - Estado documental: `BORRADOR DETALLADO PENDIENTE DE VALIDACION JURIDICA`
-- Ultima revision: `2026-03-12`
+- Ultima revision: `2026-04-29`
 - Ambito: app interna/PWA del Grupo Scout Al-Kazires 462 para gestion de acceso, eventos, asistencia, coins, pedidos de merch y paneles internos.
 
 ## Documentos incluidos
@@ -33,16 +33,23 @@ Este directorio agrupa los borradores legales de la app `Al-Kazires-App`.
 - `politica_de_uso_v1.md`
 - `terminos_de_uso_v1.md`
 - `politica_privacidad_y_proteccion_datos_v1.md`
+- `matriz_cumplimiento_rgpd_lopdgdd_lssi_v1.md`
 - `checklist_validacion_juridica.md`
 
 ## Nota importante
 
-Estos textos estan redactados para servir como base completa y aterrizada al producto real, pero antes de publicarlos como version definitiva deben validarse los datos del responsable del tratamiento y, si se desea, someterse a revision juridica externa.
+Los textos visibles en la app se sirven desde `apps/web/src/legal/legalDocuments.js`. La version actual incluye aviso legal, privacidad, proteccion de datos, cookies/almacenamiento y terminos de uso, con contenido aterrizado al producto real: cuenta, roles, eventos, PIN, coins, merch, pedidos, notificaciones, sesiones y PWA.
 
-## Datos pendientes de confirmar antes de publicacion definitiva
+Estos textos estan redactados para servir como base completa y utilizable, pero antes de darlos por cerrados juridicamente deben validarse los datos del responsable del tratamiento y, si se desea, someterse a revision juridica externa.
 
-- CIF/NIF de la asociacion responsable.
-- Domicilio social exacto y domicilio a efectos de notificaciones.
+## Datos publicos localizados y pendientes de confirmar antes de publicacion definitiva
+
+- CIF/NIF publico localizado en el aviso legal del sitio corporativo: `G10150035`.
+- Domicilio de contacto publico localizado: `Apartado de Correos no 6016, 10005 Caceres`.
+- Telefono publico localizado: `606026733`.
+- Denominacion publica usada en el aviso legal: `GRUPO SCOUT 462 AL-KAZIRES`.
+- Fuente publica usada: `https://al-kazires.org/aviso-legal/` consultada tambien mediante el endpoint publico de WordPress `https://al-kazires.org/wp-json/wp/v2/pages?search=aviso%20legal`.
+- Domicilio social registral exacto, si difiere del domicilio de contacto publico.
 - Persona o cargo responsable para ejercicio de derechos y reclamaciones.
 - Si existe Delegado de Proteccion de Datos (`DPD/DPO`) designado o no.
 - Correo oficial definitivo para privacidad y ejercicio de derechos.

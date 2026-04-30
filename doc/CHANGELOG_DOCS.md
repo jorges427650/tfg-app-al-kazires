@@ -27,6 +27,15 @@ AKZ-DOC:END -->
 
 Este archivo registra cambios relevantes en la estructura y contenido de `doc/`.
 
+## 2026-04-29 (documentacion interna alineada al codigo actual)
+
+### Changed
+- `doc/internal/README.md` y `00_mapa_general_codigo.md` actualizados como entrada viva de arquitectura.
+- `doc/internal/01_frontend_modulos_y_ficheros.md` y `02_backend_modulos_y_ficheros.md` alineados con notificaciones, pedidos, wallet, service worker, CSS modular y shared UI.
+- `doc/internal/03_flujos_clave.md`, `04_inventario_tecnico.md`, `06_onboarding_30_min.md` y `07_runtime_y_datos.md` reescritos para reflejar el estado actual de eventos, merch, pedidos, push, SSE, runtime y datos.
+- `doc/internal/09_contratos_internos.md` consolidado como contrato de roles, pedidos, coins, eventos/PIN, notificaciones, arquitectura y despliegue.
+- `doc/README.md` y `apps/web/db/README.md` actualizados para explicar la documentacion viva y el estado real de migraciones.
+
 ## 2026-04-10 (documentacion externa completa y alineada al estado real)
 
 ### Added
@@ -508,7 +517,7 @@ Este archivo registra cambios relevantes en la estructura y contenido de `doc/`.
 - `doc/v1/03_diseno/fase_3_arquitectura_v1.md` actualizado para fijar:
   - MySQL de Hostinger como BD de v1
   - integracion en misma app Node.js (sin API/sitio separado)
-  - host DB `srv1650.hstgr.io` / `193.203.168.148` (puerto 3306)
+  - host DB remoto documentado en hPanel (puerto 3306)
 - `doc/v1/03_diseno/fase_3_diseno_auth_autorizacion.md` ajustado a implementacion en handlers internos de la misma app.
 - `doc/project_state.yaml` actualizado:
   - integracion app-BD marcada como cerrada

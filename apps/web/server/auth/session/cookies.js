@@ -19,7 +19,31 @@
  * AKZ-DOC:END */
 import { appConfig } from "../../config/env.js";
 
-function buildCookieAttributes(maxAgeSeconds) {
+export function resolveSessionCookieName(
+  cookieName = appConfig.sessionCookieName,
+  { isProduction = appConfig.isProduction } = {}
+) {
+  const normalizedCookieName =
+    typeof cookieName === "string" && cookieName.trim().length ? cookieName.trim() : "akz_rt";
+
+  if (!isProduction && normalizedCookieName.startsWith("__Host-")) {
+    return normalizedCookieName.slice("__Host-".length);
+  }
+
+  return normalizedCookieName;
+}
+
+function resolveCookieNames(cookieName = appConfig.sessionCookieName) {
+  return Array.from(
+    new Set(
+      [resolveSessionCookieName(cookieName), cookieName]
+        .map((value) => (typeof value === "string" ? value.trim() : ""))
+        .filter(Boolean)
+    )
+  );
+}
+
+function buildCookieAttributes(maxAgeSeconds, { isProduction = appConfig.isProduction } = {}) {
   const attributes = [
     "Path=/",
     "HttpOnly",
@@ -28,7 +52,7 @@ function buildCookieAttributes(maxAgeSeconds) {
     `Max-Age=${maxAgeSeconds}`
   ];
 
-  if (appConfig.isProduction) {
+  if (isProduction) {
     attributes.push("Secure");
   }
 
@@ -42,32 +66,38 @@ export function readCookieValue(req, cookieName = appConfig.sessionCookieName) {
     return null;
   }
 
-  const cookie = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(`${cookieName}=`));
+  const cookieParts = cookieHeader.split(";").map((part) => part.trim());
 
-  if (!cookie) {
-    return null;
+  for (const currentCookieName of resolveCookieNames(cookieName)) {
+    const cookie = cookieParts.find((part) => part.startsWith(`${currentCookieName}=`));
+
+    if (!cookie) {
+      continue;
+    }
+
+    try {
+      return decodeURIComponent(cookie.slice(currentCookieName.length + 1));
+    } catch {
+      return null;
+    }
   }
 
-  try {
-    return decodeURIComponent(cookie.slice(cookieName.length + 1));
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export function setSessionCookie(res, token, maxAgeSeconds, cookieName = appConfig.sessionCookieName) {
+  const effectiveCookieName = resolveSessionCookieName(cookieName);
   res.setHeader(
     "Set-Cookie",
-    `${cookieName}=${encodeURIComponent(token)}; ${buildCookieAttributes(maxAgeSeconds)}`
+    `${effectiveCookieName}=${encodeURIComponent(token)}; ${buildCookieAttributes(maxAgeSeconds)}`
   );
 }
 
 export function clearSessionCookie(res, cookieName = appConfig.sessionCookieName) {
-  res.setHeader(
-    "Set-Cookie",
-    `${cookieName}=; Path=/; HttpOnly; SameSite=Lax; Priority=High; Max-Age=0${appConfig.isProduction ? "; Secure" : ""}`
+  const clearCookieHeaders = resolveCookieNames(cookieName).map(
+    (currentCookieName) =>
+      `${currentCookieName}=; Path=/; HttpOnly; SameSite=Lax; Priority=High; Max-Age=0${appConfig.isProduction ? "; Secure" : ""}`
   );
+
+  res.setHeader("Set-Cookie", clearCookieHeaders);
 }

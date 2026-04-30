@@ -28,12 +28,12 @@ import { PublicOnlyRoute } from "../auth/components/PublicOnlyRoute.jsx";
 import { RequireAuth } from "../auth/components/RequireAuth.jsx";
 import { RequireRole } from "../auth/components/RequireRole.jsx";
 import { useAuth } from "../auth/context/AuthContext.jsx";
-import { EventsPage } from "../events/pages/EventsPage.jsx";
 import { RoutePendingState } from "../shared/components/RoutePendingState.jsx";
 import { NotFoundPage } from "../shared/pages/NotFoundPage.jsx";
 import { RouteErrorPage } from "../shared/pages/RouteErrorPage.jsx";
 import {
   ADMIN_PANEL_ROLE_CODES,
+  EVENT_CREATOR_ROLE_CODES,
   EVENT_MANAGER_ROLE_CODES,
   GROUP_PANEL_ROLE_CODES,
   MERCH_MANAGER_ROLE_CODES,
@@ -42,6 +42,10 @@ import {
 import { readAdminViewMode } from "./adminViewMode.js";
 import { readLastAppPath } from "./navigationPersistence.js";
 import { AppShell } from "./shell/AppShell.jsx";
+import {
+  GROUP_PANEL_ENABLED,
+  SECTION_PANEL_ENABLED
+} from "./workspaceFeatureFlags.js";
 
 function loadNamedPage(loadModule, exportName) {
   return lazy(() =>
@@ -60,18 +64,23 @@ function renderLazyRoute(LazyPage, fallbackProps = {}, pageProps = null) {
 }
 
 const AuthPage = loadNamedPage(() => import("../auth/pages/AuthPage.jsx"), "AuthPage");
+const EventsPage = loadNamedPage(() => import("../events/pages/EventsPage.jsx"), "EventsPage");
 const PasswordSetupPage = loadNamedPage(
   () => import("../auth/pages/PasswordSetupPage.jsx"),
   "PasswordSetupPage"
 );
 const EventDetailPage = loadNamedPage(() => import("../events/pages/EventDetailPage.jsx"), "EventDetailPage");
 const MerchPage = loadNamedPage(() => import("../merch/pages/MerchPage.jsx"), "MerchPage");
+const MerchOrdersPage = loadNamedPage(
+  () => import("../merch/pages/MerchOrdersPage.jsx"),
+  "MerchOrdersPage"
+);
 const MerchItemDetailPage = loadNamedPage(
   () => import("../merch/pages/MerchItemDetailPage.jsx"),
   "MerchItemDetailPage"
 );
 const ProfilePage = loadNamedPage(() => import("../profile/pages/ProfilePage.jsx"), "ProfilePage");
-const WalletPage = loadNamedPage(() => import("../profile/pages/WalletPage.jsx"), "WalletPage");
+const WalletPage = loadNamedPage(() => import("../wallet/pages/WalletPage.jsx"), "WalletPage");
 const SettingsPage = loadNamedPage(() => import("../settings/pages/SettingsPage.jsx"), "SettingsPage");
 const AdminPanelPage = loadNamedPage(() => import("../workspace/pages/AdminPanelPage.jsx"), "AdminPanelPage");
 const AdminDashboardHomePage = loadNamedPage(
@@ -97,7 +106,7 @@ const SectionPanelPage = loadNamedPage(
   () => import("../workspace/pages/SectionPanelPage.jsx"),
   "SectionPanelPage"
 );
-const LegalPage = loadNamedPage(() => import("../shared/pages/LegalPage.jsx"), "LegalPage");
+const LegalPage = loadNamedPage(() => import("../legal/pages/LegalPage.jsx"), "LegalPage");
 
 // The index route decides whether the user lands in the public experience or
 // returns to the admin workspace they were using before reloading.
@@ -125,7 +134,10 @@ function AppHomeIndex() {
     return <Navigate to={restoredPath} replace />;
   }
 
-  return <EventsPage />;
+  return renderLazyRoute(EventsPage, {
+    title: "Cargando eventos",
+    copy: "Estamos preparando la agenda del grupo."
+  });
 }
 
 const routeErrorElement = <RouteErrorPage />;
@@ -197,6 +209,13 @@ export const router = createBrowserRouter([
         element: renderLazyRoute(MerchPage, {
           title: "Cargando tienda",
           copy: "Estamos preparando el catalogo actual."
+        })
+      },
+      {
+        path: "tienda/pedidos",
+        element: renderLazyRoute(MerchOrdersPage, {
+          title: "Cargando pedidos",
+          copy: "Estamos preparando tu seguimiento de tienda."
         })
       },
       {
@@ -272,7 +291,7 @@ export const router = createBrowserRouter([
       {
         path: "panel/eventos/nuevo",
         element: (
-          <RequireRole allowedRoles={EVENT_MANAGER_ROLE_CODES}>
+          <RequireRole allowedRoles={EVENT_CREATOR_ROLE_CODES}>
             {renderLazyRoute(AdminEventEditorPage, {
               title: "Preparando editor de eventos",
               copy: "Estamos cargando el formulario de alta."
@@ -326,24 +345,28 @@ export const router = createBrowserRouter([
       },
       {
         path: "panel/grupo",
-        element: (
+        element: GROUP_PANEL_ENABLED ? (
           <RequireRole allowedRoles={GROUP_PANEL_ROLE_CODES}>
             {renderLazyRoute(GroupPanelPage, {
               title: "Cargando panel de grupo",
               copy: "Estamos preparando la operativa general."
             })}
           </RequireRole>
+        ) : (
+          <Navigate to="/" replace />
         )
       },
       {
         path: "panel/seccion",
-        element: (
+        element: SECTION_PANEL_ENABLED ? (
           <RequireRole allowedRoles={SECTION_PANEL_ROLE_CODES}>
             {renderLazyRoute(SectionPanelPage, {
               title: "Cargando panel de seccion",
               copy: "Estamos preparando el seguimiento por rama."
             })}
           </RequireRole>
+        ) : (
+          <Navigate to="/" replace />
         )
       },
       {

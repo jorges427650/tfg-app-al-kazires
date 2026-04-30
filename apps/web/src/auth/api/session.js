@@ -20,8 +20,6 @@
  * - logout()
  * - updateOwnProfile()
  * - fetchOwnProfileMedia()
- * - fetchOwnProfileActivity()
- * - fetchOwnWallet()
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { fetchJson } from "../../shared/api/fetchJson.js";
@@ -106,35 +104,6 @@ export async function fetchOwnProfileMedia() {
     result.data?.profileMedia ?? {
       profilePhotoDataUrl: null,
       profileBannerDataUrl: null
-    }
-  );
-}
-
-export async function fetchOwnProfileActivity() {
-  const result = await fetchJson(
-    "/auth/me/activity",
-    {},
-    "No se pudo recuperar la actividad del perfil."
-  );
-
-  return (
-    result.data?.activity ?? {
-      items: []
-    }
-  );
-}
-
-export async function fetchOwnWallet() {
-  const result = await fetchJson(
-    "/auth/me/wallet",
-    {},
-    "No se pudo recuperar la wallet."
-  );
-
-  return (
-    result.data?.wallet ?? {
-      coinBalance: 0,
-      entries: []
     }
   );
 }

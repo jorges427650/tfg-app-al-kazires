@@ -9,7 +9,7 @@
  *
  * Referencias directas:
  * - doc/internal/README.md
- * - apps/web/server/config/env.js
+ * - apps/web/domain/events/eventAttendancePolicy.js
  *
  * Puntos de entrada / bloques principales:
  * - manageEventAttendancePinSchema
@@ -18,9 +18,14 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { z } from "zod";
-import { appConfig } from "../config/env.js";
+import {
+  EVENT_ATTENDANCE_PIN_DEFAULT_DURATION_SECONDS,
+  normalizeEventAttendancePinDurationSeconds
+} from "../../domain/events/eventAttendancePolicy.js";
 
 const PIN_CODE_LENGTH = 6;
+const PIN_DURATION_ERROR_MESSAGE =
+  "Elige una duracion valida para el PIN: 30 segundos, 1, 3, 5, 10 o 15 minutos.";
 
 function normalizePinCode(value) {
   return String(value ?? "")
@@ -28,17 +33,33 @@ function normalizePinCode(value) {
     .slice(0, PIN_CODE_LENGTH);
 }
 
-export const manageEventAttendancePinSchema = z.object({
-  durationMinutes: z.coerce
-    .number()
-    .int()
-    .min(5, "La ventana minima del PIN es de 5 minutos.")
-    .max(
-      appConfig.eventAttendancePinMaxDurationMinutes,
-      `La ventana maxima del PIN es de ${appConfig.eventAttendancePinMaxDurationMinutes} minutos.`
-    )
-    .default(appConfig.eventAttendancePinDefaultDurationMinutes)
-});
+export const manageEventAttendancePinSchema = z
+  .object({
+    durationSeconds: z.coerce.number().optional(),
+    durationMinutes: z.coerce.number().optional()
+  })
+  .transform((value, context) => {
+    const rawDurationSeconds =
+      value.durationSeconds ??
+      (value.durationMinutes === undefined
+        ? EVENT_ATTENDANCE_PIN_DEFAULT_DURATION_SECONDS
+        : Number(value.durationMinutes) * 60);
+    const durationSeconds = normalizeEventAttendancePinDurationSeconds(rawDurationSeconds);
+
+    if (!durationSeconds) {
+      context.addIssue({
+        code: "custom",
+        path: [value.durationSeconds === undefined ? "durationMinutes" : "durationSeconds"],
+        message: PIN_DURATION_ERROR_MESSAGE
+      });
+
+      return z.NEVER;
+    }
+
+    return {
+      durationSeconds
+    };
+  });
 
 export const eventAttendanceCheckInSchema = z.object({
   pinCode: z.preprocess(

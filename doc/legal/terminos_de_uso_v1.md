@@ -1,4 +1,4 @@
-<!-- AKZ-DOC:BEGIN
+﻿<!-- AKZ-DOC:BEGIN
 ------------------------------------------------------------------------------
 Archivo: doc/legal/terminos_de_uso_v1.md
 Modulo principal: doc
@@ -12,7 +12,7 @@ Referencias directas:
 
 Puntos de entrada / bloques principales:
 - Terminos de uso de Al-Kazires-App (v1)
-- 1. Identificacion provisional del titular y responsable de la app
+- 1. Identificacion del titular y responsable de la app
 - 2. Objeto
 - 3. Naturaleza del servicio
 - 4. Requisitos de acceso
@@ -25,20 +25,26 @@ Puntos de entrada / bloques principales:
 AKZ-DOC:END -->
 # Terminos de uso de Al-Kazires-App (v1)
 
-**Version:** 0.9  
-**Fecha de redaccion:** 2026-03-12  
-**Estado:** Borrador detallado pendiente de validacion juridica  
+**Version:** 0.95
+**Fecha de redaccion:** 2026-03-12
+**Ultima revision:** 2026-04-29
+**Estado:** Base detallada pendiente de validacion juridica final
 **Sitio/aplicacion:** `https://app.al-kazires.org`
 
-## 1. Identificacion provisional del titular y responsable de la app
+> Nota 2026-04-29: la version visible en la app se mantiene en `apps/web/src/legal/legalDocuments.js` e incorpora aviso legal, privacidad, proteccion de datos, cookies y terminos con los flujos actuales de eventos, PIN, coins, merch, pedidos, notificaciones y PWA. Este documento conserva el desarrollo largo de referencia.
 
-A falta de validacion final de los datos corporativos, este documento se redacta tomando como referencia la informacion publica disponible del grupo:
+## 1. Identificacion del titular y responsable de la app
 
-- **Denominacion usada en este borrador:** `Asociacion Grupo Scout Al-Kazires 462`
+Este documento se redacta tomando como referencia la informacion publica disponible en el aviso legal corporativo del grupo:
+
+- **Denominacion publica:** `GRUPO SCOUT 462 AL-KAZIRES`
+- **CIF/NIF publicado:** `G10150035`
 - **Ambito organizativo conocido:** grupo scout vinculado publicamente a Scouts de Extremadura / ASDE
 - **Canal publico de contacto detectado:** `al-kazires@al-kazires.org`
-- **Ubicacion publica identificada en fuentes abiertas:** `C/ Santa Teresa de Jesus, frente al numero 4, 10003 Caceres` (dato pendiente de validacion)
-- **Datos pendientes de confirmar antes de publicacion definitiva:** CIF/NIF, domicilio social exacto, datos registrales, persona representante y canal juridico/privacidad
+- **Domicilio publico a efectos de contacto:** `Apartado de Correos no 6016, 10005 Caceres`
+- **Telefono publico de contacto:** `606026733`
+- **Fuente publica usada:** `https://al-kazires.org/aviso-legal/`
+- **Datos pendientes de confirmar antes de publicacion definitiva:** denominacion registral exacta si difiere de la publica, domicilio social registral, datos registrales, persona representante y canal juridico/privacidad
 
 Si alguno de estos extremos no es exacto, el texto debe corregirse antes de su publicacion definitiva en la app.
 

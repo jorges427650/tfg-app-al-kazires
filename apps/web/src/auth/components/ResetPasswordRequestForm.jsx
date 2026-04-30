@@ -5,10 +5,11 @@
  * Rol del fichero: Componente React reutilizable del dominio auth frontend. Encapsula la UI y la interaccion principal asociada a reset password request form.
  * Version: prebeta 0.1.0
  * Responsable: Jorge Pintado Vega
- * Ultima modificacion: 2026-04-13
+ * Ultima modificacion: 2026-04-29
  *
  * Referencias directas:
  * - doc/internal/README.md
+ * - apps/web/src/shared/components/FormField.jsx
  * - apps/web/src/auth/components/AuthFieldIcon.jsx
  * - apps/web/src/auth/authPolicy.js
  *
@@ -16,6 +17,7 @@
  * - ResetPasswordRequestForm()
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
+import { FormField } from "../../shared/components/FormField.jsx";
 import { AuthFieldIcon } from "./AuthFieldIcon.jsx";
 import { GROUP_EMAIL_PATTERN, isGroupEmail } from "../authPolicy.js";
 
@@ -38,26 +40,21 @@ export function ResetPasswordRequestForm({ requestPasswordReset, setStatus }) {
 
   return (
     <form className="form-stack" onSubmit={handleResetSubmit} noValidate>
-      <div className="field-group">
-        <label className="field-label" htmlFor="reset-email">
-          Correo asociado
-        </label>
-        <div className="field-shell">
-          <AuthFieldIcon kind="mail" />
-          <input
-            id="reset-email"
-            className="field-input"
-            type="email"
-            name="email"
-            autoComplete="email"
-            inputMode="email"
-            spellCheck="false"
-            placeholder="tu-correo@al-kazires.org"
-            pattern={GROUP_EMAIL_PATTERN.source}
-            required
-          />
-        </div>
-      </div>
+      <FormField id="reset-email" label="Correo asociado">
+        <AuthFieldIcon kind="mail" />
+        <input
+          id="reset-email"
+          className="field-input"
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          spellCheck="false"
+          placeholder="tu-correo@al-kazires.org"
+          pattern={GROUP_EMAIL_PATTERN.source}
+          required
+        />
+      </FormField>
 
       <button className="button button-primary" type="submit">
         Solicitar recuperación

@@ -2,42 +2,92 @@
 ------------------------------------------------------------------------------
 Archivo: apps/web/db/README.md
 Modulo principal: db
-Rol del fichero: Documento interno o externo del proyecto. Registra contexto, decisiones, inventario o guia operativa relacionada con readme.
+Rol del fichero: Guia operativa de migraciones dbmate y contrato de esquema persistido.
 Version: prebeta 0.1.0
 Responsable: Jorge Pintado Vega
-Ultima modificacion: 2026-04-13
+Ultima modificacion: 2026-04-29
 
 Referencias directas:
-- doc/internal/README.md
+- apps/web/db/migrations
+- apps/web/db/schema.sql
+- apps/web/server/db/runtimeSchemaValidation.js
+- doc/internal/07_runtime_y_datos.md
+- doc/internal/09_contratos_internos.md
 
 Puntos de entrada / bloques principales:
 - DB Migrations
+- Estado actual
+- Convenciones
+- Comandos
+- Produccion
 ------------------------------------------------------------------------------
 AKZ-DOC:END -->
-## DB Migrations
+# DB Migrations
 
-Esta carpeta prepara la migracion progresiva del esquema `auth` y `events` a `dbmate`.
+Esta carpeta contiene la historia versionada del esquema MySQL/MariaDB de la app. Las migraciones son la fuente de verdad de datos; el runtime ya no crea ni altera tablas automaticamente.
 
-Estado actual:
-- Las migraciones SQL ya representan el esquema estable de auth y events en produccion.
-- El bootstrap runtime ya no crea ni altera tablas.
-- El servidor y los scripts operativos validan el esquema al arrancar y fallan con un mensaje pidiendo ejecutar `npm run db:migrate` si falta alguna tabla, columna o catalogo base.
-- El `postinstall` de produccion aplica automaticamente migraciones pendientes antes de compilar la SPA.
+## Estado actual
 
-Convenciones:
-- `migrations/`: migraciones versionadas de `dbmate`
-- `schema.sql`: snapshot de esquema que `dbmate` puede regenerar
+Las migraciones cubren:
 
-Ejecucion prevista:
-1. Instalar `dbmate` en la maquina operadora.
-2. Definir `DBMATE_DATABASE_URL` o las variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
-3. Ejecutar desde `apps/web`:
-   - `npm run db:status`
-   - `npm run db:migrate`
-   - `npm run db:dump`
+- Auth, usuarios, roles, sesiones, setup/reset y PIN de alta.
+- Politicas legales y aceptaciones.
+- Eventos, asistencia, PIN, realtime state y media asociada.
+- Wallet y ledger de coins.
+- Merch, wishlist, stock, pedidos, lineas de pedido y disputas.
+- Notificaciones, inbox, SSE, push subscriptions y configuracion push.
+- Catalogos normalizados: secciones, tipos de evento, estados operativos, estados de pedido, motivos de coins y tipos de notificacion.
+- Limpiezas e indices de rendimiento de abril de 2026.
 
-Nota:
-- Si la app usa `DB_SOCKET_PATH` en Hostinger, para `dbmate` conviene usar `DBMATE_DATABASE_URL` apuntando al host remoto TCP.
-- En Hostinger, el despliegue de produccion usa `DBMATE_DATABASE_URL` si existe para migrar; si no, reutiliza la configuracion normal (`DB_*` o `DB_SOCKET_PATH`).
-- El usuario MySQL del proceso web ya no deberia tener permisos DDL; idealmente `DBMATE_DATABASE_URL` usa una cuenta operadora separada y la app corre con permisos de lectura/escritura de datos via `DB_*`.
-- Las imagenes optimizadas ya se materializan en disco; para produccion conviene fijar `MEDIA_STORAGE_DIR` a una ruta persistente fuera de `.builds` para no perder archivos al redeployar.
+`schema.sql` esta reservado para snapshots de `dbmate`. No debe usarse como fuente de verdad si no se ha regenerado explicitamente.
+
+## Convenciones
+
+- `migrations/`: migraciones SQL versionadas.
+- `schema.sql`: snapshot generado por `dbmate dump` cuando el flujo lo requiera.
+- Migracion nueva para cualquier cambio de estructura, indice, constraint o seed persistido.
+- No editar migraciones ya aplicadas en entornos compartidos.
+- Si el backend depende de una tabla/columna/catalogo, actualizar `server/db/runtimeSchemaValidation.js`.
+- Si un catalogo se comparte con frontend/backend, revisar tambien `apps/web/domain/*`.
+
+## Comandos
+
+Desde `apps/web`:
+
+```powershell
+npm run db:status
+npm run db:migrate
+npm run db:rollback
+npm run db:dump
+npm run db:new -- nombre_de_la_migracion
+```
+
+Variables admitidas:
+
+- `DBMATE_DATABASE_URL`: preferente para migraciones.
+- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
+- `DB_SOCKET_PATH` para entornos donde la app use socket.
+
+Si la app usa `DB_SOCKET_PATH` en Hostinger, para `dbmate` suele ser mas robusto definir `DBMATE_DATABASE_URL` por TCP con la credencial operadora.
+
+## Produccion
+
+En Hostinger:
+
+- `postinstall` ejecuta la preparacion de despliegue.
+- En `NODE_ENV=production`, el flujo intenta aplicar migraciones pendientes antes de compilar la SPA.
+- Idealmente `DBMATE_DATABASE_URL` usa una cuenta con permisos DDL.
+- La app runtime deberia usar una cuenta distinta con permisos DML (`SELECT`, `INSERT`, `UPDATE`, `DELETE`).
+
+Checklist antes de una migracion productiva:
+
+1. Revisar SQL manualmente.
+2. Confirmar backup/dump reciente.
+3. Ejecutar `npm run db:status` contra el entorno correcto.
+4. Aplicar `npm run db:migrate`.
+5. Verificar `npm run db:status`.
+6. Arrancar app y revisar `/health/db` con `x-internal-health-secret`.
+
+## Relacion con media
+
+La BD guarda referencias de imagen, no binarios. Las imagenes gestionadas se materializan en disco mediante `MEDIA_STORAGE_DIR` y se sirven desde `MEDIA_PUBLIC_BASE_URL`.

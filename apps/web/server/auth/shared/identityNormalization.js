@@ -41,6 +41,7 @@ const SECTION_CODE_ALIASES = new Map([
   ["castores", "castores"],
   ["lobato", "lobatos"],
   ["lobatos", "lobatos"],
+  ["manada", "lobatos"],
   ["scout", "scouts"],
   ["scouts", "scouts"],
   ["esculta", "escultas"],

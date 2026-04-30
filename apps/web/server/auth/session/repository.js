@@ -14,7 +14,7 @@
  * - apps/web/server/config/env.js
  * - apps/web/server/media/mediaStorage.js
  * - apps/web/server/media/imageReference.js
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/auth/authorization/bootstrapRepository.js
  * - apps/web/server/auth/shared/identityNormalization.js
  *
@@ -35,9 +35,18 @@ import { randomUUID } from "node:crypto";
 import { getDbPool } from "../../db/pool.js";
 import { ensureRuntimeDatabaseReady } from "../../db/runtimeSchemaValidation.js";
 import { appConfig } from "../../config/env.js";
-import { deleteManagedMediaFile, resolveManagedImageReference } from "../../media/mediaStorage.js";
-import { isImageDataUrl, isManagedImageReference, normalizeOptionalImageReference } from "../../media/imageReference.js";
-import { createDomainError } from "../shared/domainError.js";
+import {
+  deleteManagedMediaFile,
+  resolveManagedImageReference
+} from "../../media/mediaStorage.js";
+import {
+  isImageDataUrl,
+  isManagedImageReference,
+  normalizeOptionalImageReference
+} from "../../media/imageReference.js";
+import { resolveReadableImageReference } from "../../media/readableImageReference.js";
+import { notifyAdminUserDeleted } from "../../notifications/domainNotifications.js";
+import { createDomainError } from "../../shared/domainError.js";
 import {
   assignRolesToUser,
   getRoleRowsByCode,
@@ -60,6 +69,8 @@ const MANAGED_ROLE_CODES = new Set(["SCOUTER", "COORD_SECCION", "COORD_GRUPO", "
 const ADMIN_USER_DELETION_REASON = "ADMIN_REMOVED";
 const PROFILE_PHOTO_MEDIA_CATEGORY = "profiles/photos";
 const PROFILE_BANNER_MEDIA_CATEGORY = "profiles/banners";
+const USER_PRESENCE_ONLINE_MS = 5 * 60 * 1000;
+const USER_PRESENCE_RECENT_MS = 30 * 60 * 1000;
 
 let authSessionSchemaReadyPromise;
 
@@ -110,6 +121,44 @@ function sanitizeSessionContext(sessionContext = null) {
   };
 }
 
+export function resolveUserPresenceState({
+  activeSessionCount = 0,
+  activeSessionLastSeenAt = null,
+  now = new Date()
+} = {}) {
+  const normalizedActiveSessionCount = Math.max(0, Number(activeSessionCount) || 0);
+  const lastSeenAt = activeSessionLastSeenAt ? new Date(activeSessionLastSeenAt) : null;
+  const lastSeenTimestamp = lastSeenAt?.getTime() ?? Number.NaN;
+  const hasValidLastSeen = !Number.isNaN(lastSeenTimestamp);
+  const activeSessionLastSeenAtIso = hasValidLastSeen ? lastSeenAt.toISOString() : null;
+
+  if (!normalizedActiveSessionCount || !hasValidLastSeen) {
+    return {
+      presenceStatus: "OFFLINE",
+      isOnline: false,
+      activeSessionCount: normalizedActiveSessionCount,
+      activeSessionLastSeenAt: activeSessionLastSeenAtIso
+    };
+  }
+
+  const nowTimestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  const safeNowTimestamp = Number.isNaN(nowTimestamp) ? Date.now() : nowTimestamp;
+  const ageMs = Math.max(0, safeNowTimestamp - lastSeenTimestamp);
+  const presenceStatus =
+    ageMs <= USER_PRESENCE_ONLINE_MS
+      ? "ONLINE"
+      : ageMs <= USER_PRESENCE_RECENT_MS
+        ? "RECENT"
+        : "OFFLINE";
+
+  return {
+    presenceStatus,
+    isOnline: presenceStatus === "ONLINE",
+    activeSessionCount: normalizedActiveSessionCount,
+    activeSessionLastSeenAt: activeSessionLastSeenAtIso
+  };
+}
+
 function mapNotificationPreferences(user) {
   return {
     notificationsEmailEnabled: Boolean(user.notificationsEmailEnabled),
@@ -127,13 +176,17 @@ function mapDateOnlyValue(value) {
     return value.slice(0, 10);
   }
 
-  const date = new Date(value);
+  const date = value instanceof Date ? value : new Date(value);
 
   if (Number.isNaN(date.getTime())) {
     return null;
   }
 
-  return date.toISOString().slice(0, 10);
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
 }
 
 // Session reads update the denormalized "last active" column so admin tooling
@@ -218,7 +271,8 @@ async function materializeLegacyUserMediaReferences(connection, user) {
     if (isImageDataUrl(nextProfilePhotoDataUrl)) {
       nextProfilePhotoDataUrl = await resolveManagedImageReference({
         value: nextProfilePhotoDataUrl,
-        category: PROFILE_PHOTO_MEDIA_CATEGORY
+        category: PROFILE_PHOTO_MEDIA_CATEGORY,
+        fileNameBase: user.userId
       });
       createdImageReferences.push(nextProfilePhotoDataUrl);
     }
@@ -226,7 +280,8 @@ async function materializeLegacyUserMediaReferences(connection, user) {
     if (isImageDataUrl(nextProfileBannerDataUrl)) {
       nextProfileBannerDataUrl = await resolveManagedImageReference({
         value: nextProfileBannerDataUrl,
-        category: PROFILE_BANNER_MEDIA_CATEGORY
+        category: PROFILE_BANNER_MEDIA_CATEGORY,
+        fileNameBase: user.userId
       });
       createdImageReferences.push(nextProfileBannerDataUrl);
     }
@@ -265,7 +320,7 @@ async function materializeLegacyUserMediaReferences(connection, user) {
   }
 }
 
-async function resolveNextManagedUserImageReference({ value, category, createdImageReferences }) {
+async function resolveNextManagedUserImageReference({ value, category, fileNameBase, createdImageReferences }) {
   const normalizedValue = normalizeOptionalImageReference(value);
 
   if (!normalizedValue) {
@@ -274,10 +329,11 @@ async function resolveNextManagedUserImageReference({ value, category, createdIm
 
   const nextReference = await resolveManagedImageReference({
     value: normalizedValue,
-    category
+    category,
+    fileNameBase
   });
 
-  if (isImageDataUrl(normalizedValue) && nextReference) {
+  if (isImageDataUrl(normalizedValue) && nextReference && !fileNameBase) {
     createdImageReferences.push(nextReference);
   }
 
@@ -308,6 +364,7 @@ async function getUserById(connection, userId, { forUpdate = false, materializeL
         is_active AS isActive,
         password_hash AS passwordHash,
         password_set_at AS passwordSetAt,
+        updated_at AS updatedAt,
         created_at AS joinedAt
       FROM users
       WHERE user_id = ?
@@ -348,6 +405,7 @@ async function getUserByEmail(connection, email, { forUpdate = false, materializ
         password_hash AS passwordHash,
         password_set_at AS passwordSetAt,
         email_verified_at AS emailVerifiedAt,
+        updated_at AS updatedAt,
         created_at AS joinedAt
       FROM users
       WHERE email = ?
@@ -366,10 +424,26 @@ async function getUserByEmail(connection, email, { forUpdate = false, materializ
   return materializeLegacyUserMediaReferences(connection, user);
 }
 
-function mapProfileMediaPayload(user) {
+function mapInlineProfileMediaPayload(user) {
   return {
     profilePhotoDataUrl: user?.profilePhotoDataUrl ?? null,
     profileBannerDataUrl: user?.profileBannerDataUrl ?? null
+  };
+}
+
+async function resolveReadableProfileMediaReference(imageReference, updatedAt) {
+  return resolveReadableImageReference(imageReference, updatedAt);
+}
+
+async function mapProfileMediaPayload(user) {
+  const [profilePhotoDataUrl, profileBannerDataUrl] = await Promise.all([
+    resolveReadableProfileMediaReference(user?.profilePhotoDataUrl, user?.updatedAt),
+    resolveReadableProfileMediaReference(user?.profileBannerDataUrl, user?.updatedAt)
+  ]);
+
+  return {
+    profilePhotoDataUrl,
+    profileBannerDataUrl
   };
 }
 
@@ -398,7 +472,7 @@ function mapSessionPayload(user, roleCodes, session, { includeMedia = false } = 
   };
 
   if (includeMedia) {
-    Object.assign(payload, mapProfileMediaPayload(user));
+    Object.assign(payload, mapInlineProfileMediaPayload(user));
   }
 
   return payload;
@@ -1062,7 +1136,7 @@ export async function getOwnProfileMediaForUser({ userId }) {
       throw createDomainError("AUTH_USER_NOT_FOUND", "La cuenta ya no está disponible.", 404);
     }
 
-    return mapProfileMediaPayload(user);
+    return await mapProfileMediaPayload(user);
   } finally {
     connection.release();
   }
@@ -1320,39 +1394,85 @@ export async function listUsersForAdmin({ limit = 100 } = {}) {
         u.operational_status_code AS operationalStatusCode,
         u.is_active AS isActive,
         u.created_at AS createdAt,
+        u.updated_at AS updatedAt,
         u.last_active_at AS lastActiveAt,
-        COALESCE((
-          SELECT GROUP_CONCAT(r.code ORDER BY r.code ASC SEPARATOR ',')
-          FROM user_roles ur
-          INNER JOIN roles r ON r.role_id = ur.role_id
-          WHERE ur.user_id = u.user_id
-        ), '') AS roleCodesCsv
+        active_sessions.activeSessionCount,
+        active_sessions.activeSessionLastSeenAt
       FROM users u
+      LEFT JOIN (
+        SELECT
+          user_id,
+          COUNT(*) AS activeSessionCount,
+          MAX(last_seen_at) AS activeSessionLastSeenAt
+        FROM user_sessions
+        WHERE revoked_at IS NULL
+          AND expires_at > CURRENT_TIMESTAMP
+        GROUP BY user_id
+      ) active_sessions
+        ON active_sessions.user_id = u.user_id
       WHERE u.deleted_at IS NULL
       ORDER BY u.full_name ASC
       LIMIT ?
     `,
     [normalizedLimit]
   );
+  const userIds = rows.map((row) => row.userId).filter(Boolean);
+  const roleCodesByUserId = new Map();
 
-  return rows.map((row) => ({
-    userId: row.userId,
-    fullName: row.fullName,
-    email: row.email,
-    section: row.section,
-    profilePhotoDataUrl: row.profilePhotoDataUrl ?? null,
-    profileStatusText: row.profileStatusText ?? null,
-    operationalStatusCode: normalizeOperationalStatusCode(
-      row.operationalStatusCode,
-      row.isActive ? "ACTIVE" : "INACTIVE"
-    ),
-    isActive: Boolean(row.isActive),
-    roleCodes: String(row.roleCodesCsv ?? "")
-      .split(",")
-      .map((roleCode) => roleCode.trim())
-      .filter(Boolean),
-    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
-    lastActiveAt: row.lastActiveAt ? new Date(row.lastActiveAt).toISOString() : null
+  if (userIds.length) {
+    const rolePlaceholders = userIds.map(() => "?").join(", ");
+    const [roleRows] = await getDbPool().execute(
+      `
+        SELECT
+          ur.user_id AS userId,
+          GROUP_CONCAT(r.code ORDER BY r.code ASC SEPARATOR ',') AS roleCodesCsv
+        FROM user_roles ur
+        INNER JOIN roles r
+          ON r.role_id = ur.role_id
+        WHERE ur.user_id IN (${rolePlaceholders})
+        GROUP BY ur.user_id
+      `,
+      userIds
+    );
+
+    for (const row of roleRows) {
+      roleCodesByUserId.set(row.userId, String(row.roleCodesCsv ?? ""));
+    }
+  }
+
+  return Promise.all(rows.map(async (row) => {
+    const presence = resolveUserPresenceState({
+      activeSessionCount: row.isActive ? row.activeSessionCount : 0,
+      activeSessionLastSeenAt: row.isActive ? row.activeSessionLastSeenAt : null
+    });
+    const profilePhotoDataUrl = await resolveReadableProfileMediaReference(
+      row.profilePhotoDataUrl,
+      row.updatedAt
+    );
+
+    return {
+      userId: row.userId,
+      fullName: row.fullName,
+      email: row.email,
+      section: row.section,
+      profilePhotoDataUrl,
+      profileStatusText: row.profileStatusText ?? null,
+      operationalStatusCode: normalizeOperationalStatusCode(
+        row.operationalStatusCode,
+        row.isActive ? "ACTIVE" : "INACTIVE"
+      ),
+      isActive: Boolean(row.isActive),
+      roleCodes: String(roleCodesByUserId.get(row.userId) ?? "")
+        .split(",")
+        .map((roleCode) => roleCode.trim())
+        .filter(Boolean),
+      createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
+      lastActiveAt: row.lastActiveAt ? new Date(row.lastActiveAt).toISOString() : null,
+      presenceStatus: presence.presenceStatus,
+      isOnline: presence.isOnline,
+      activeSessionCount: presence.activeSessionCount,
+      activeSessionLastSeenAt: presence.activeSessionLastSeenAt
+    };
   }));
 }
 
@@ -1525,6 +1645,7 @@ export async function deleteUserForAdmin({ userId, currentAdminUserId }) {
   const connection = await getDbPool().getConnection();
   const removedImageReferences = [];
   let deletedAt = null;
+  let deletedUserNotificationPayload = null;
 
   try {
     await connection.beginTransaction();
@@ -1533,6 +1654,8 @@ export async function deleteUserForAdmin({ userId, currentAdminUserId }) {
       `
         SELECT
           user_id AS userId,
+          full_name AS fullName,
+          email,
           deleted_at AS deletedAt,
           profile_photo_data_url AS profilePhotoDataUrl,
           profile_banner_data_url AS profileBannerDataUrl
@@ -1602,6 +1725,13 @@ export async function deleteUserForAdmin({ userId, currentAdminUserId }) {
 
     await connection.commit();
 
+    deletedUserNotificationPayload = {
+      userId,
+      fullName: user.fullName,
+      email: user.email,
+      actorUserId: currentAdminUserId
+    };
+
     if (isManagedImageReference(user.profilePhotoDataUrl)) {
       removedImageReferences.push(user.profilePhotoDataUrl);
     }
@@ -1617,6 +1747,7 @@ export async function deleteUserForAdmin({ userId, currentAdminUserId }) {
   }
 
   await cleanupManagedMediaFiles(removedImageReferences);
+  await notifyAdminUserDeleted(deletedUserNotificationPayload);
 
   return {
     userId,
@@ -1711,7 +1842,6 @@ export async function updateOwnProfileForUser({
   await ensureAuthSessionSchema();
   const connection = await getDbPool().getConnection();
   const createdImageReferences = [];
-  const replacedImageReferences = [];
 
   try {
     await connection.beginTransaction();
@@ -1738,6 +1868,7 @@ export async function updateOwnProfileForUser({
       ? await resolveNextManagedUserImageReference({
           value: profilePhotoDataUrl,
           category: PROFILE_PHOTO_MEDIA_CATEGORY,
+          fileNameBase: userId,
           createdImageReferences
         })
       : user.profilePhotoDataUrl ?? null;
@@ -1745,6 +1876,7 @@ export async function updateOwnProfileForUser({
       ? await resolveNextManagedUserImageReference({
           value: profileBannerDataUrl,
           category: PROFILE_BANNER_MEDIA_CATEGORY,
+          fileNameBase: userId,
           createdImageReferences
         })
       : user.profileBannerDataUrl ?? null;
@@ -1760,7 +1892,8 @@ export async function updateOwnProfileForUser({
         SET
           profile_photo_data_url = ?,
           profile_banner_data_url = ?,
-          profile_status_text = ?
+          profile_status_text = ?,
+          updated_at = UTC_TIMESTAMP(3)
         WHERE user_id = ?
           AND is_active = TRUE
         LIMIT 1
@@ -1773,23 +1906,9 @@ export async function updateOwnProfileForUser({
       ]
     );
 
+    // Keep replaced media files available for stale tabs and installed PWAs
+    // that may still render the previous URL before their API cache refreshes.
     await connection.commit();
-
-    if (
-      hasProfilePhotoUpdate &&
-      user.profilePhotoDataUrl !== nextProfilePhotoDataUrl &&
-      isManagedImageReference(user.profilePhotoDataUrl)
-    ) {
-      replacedImageReferences.push(user.profilePhotoDataUrl);
-    }
-
-    if (
-      hasProfileBannerUpdate &&
-      user.profileBannerDataUrl !== nextProfileBannerDataUrl &&
-      isManagedImageReference(user.profileBannerDataUrl)
-    ) {
-      replacedImageReferences.push(user.profileBannerDataUrl);
-    }
   } catch (error) {
     await connection.rollback();
     await cleanupManagedMediaFiles(createdImageReferences);
@@ -1797,8 +1916,6 @@ export async function updateOwnProfileForUser({
   } finally {
     connection.release();
   }
-
-  await cleanupManagedMediaFiles(replacedImageReferences);
 }
 
 export async function materializeLegacyUserMediaBatch({ batchSize = 50 } = {}) {

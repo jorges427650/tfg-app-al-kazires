@@ -28,7 +28,6 @@
  * - POST /password/change
  * - PATCH /me/profile
  * - GET /me/profile-media
- * - GET /me/activity
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 import { Router } from "express";
@@ -92,10 +91,6 @@ import {
   passwordResetRequestRateLimit,
   passwordSetupRateLimit
 } from "../../security/rateLimits.js";
-import {
-  getProfileActivityForUser,
-  getWalletSnapshotForUser
-} from "../../wallet/walletRepository.js";
 
 export const authSessionRouter = Router();
 
@@ -350,50 +345,6 @@ authSessionRouter.get(
       sendJson(res, {
         data: {
           profileMedia
-        }
-      });
-    }
-  )
-);
-
-authSessionRouter.get(
-  "/me/activity",
-  ...authenticatedGuards,
-  createRouteHandler(
-    {
-      fallbackCode: "AUTH_PROFILE_ACTIVITY_READ_ERROR",
-      fallbackMessage: "No se pudo recuperar la actividad del perfil."
-    },
-    async (req, res) => {
-      const activity = await getProfileActivityForUser({
-        userId: req.authSession?.userId
-      });
-
-      sendJson(res, {
-        data: {
-          activity
-        }
-      });
-    }
-  )
-);
-
-authSessionRouter.get(
-  "/me/wallet",
-  ...authenticatedGuards,
-  createRouteHandler(
-    {
-      fallbackCode: "AUTH_WALLET_READ_ERROR",
-      fallbackMessage: "No se pudo recuperar la wallet."
-    },
-    async (req, res) => {
-      const wallet = await getWalletSnapshotForUser({
-        userId: req.authSession?.userId
-      });
-
-      sendJson(res, {
-        data: {
-          wallet
         }
       });
     }

@@ -51,6 +51,7 @@ const REQUIRED_TABLE_COLUMNS = {
     "reason_code",
     "event_id",
     "attendance_id",
+    "merch_order_id",
     "description",
     "created_at"
   ],
@@ -212,6 +213,74 @@ const REQUIRED_TABLE_COLUMNS = {
     "catalog_seeded_at",
     "items_version",
     "last_changed_at"
+  ],
+  merch_orders: [
+    "order_id",
+    "user_id",
+    "status",
+    "total_coins",
+    "total_quantity",
+    "notes",
+    "dispute_reason",
+    "dispute_opened_at",
+    "received_at",
+    "prepared_at",
+    "delivered_at",
+    "created_by",
+    "updated_by",
+    "created_at",
+    "updated_at"
+  ],
+  merch_order_lines: [
+    "line_id",
+    "order_id",
+    "item_id",
+    "item_name",
+    "color_id",
+    "color_label",
+    "swatch",
+    "size",
+    "photo_url",
+    "unit_price_coins",
+    "quantity",
+    "line_total_coins",
+    "sort_order",
+    "created_at"
+  ],
+  notifications: [
+    "notification_id",
+    "recipient_user_id",
+    "type",
+    "title",
+    "body",
+    "target_path",
+    "metadata_json",
+    "dedupe_key",
+    "read_at",
+    "created_at"
+  ],
+  push_subscriptions: [
+    "subscription_id",
+    "user_id",
+    "endpoint_hash",
+    "endpoint",
+    "p256dh_key",
+    "auth_key",
+    "user_agent",
+    "created_at",
+    "last_seen_at",
+    "revoked_at"
+  ],
+  notification_runtime_state: [
+    "state_id",
+    "notifications_version",
+    "last_changed_at"
+  ],
+  notification_push_config: [
+    "config_key",
+    "config_value",
+    "created_at",
+    "updated_at"
   ]
 };
 

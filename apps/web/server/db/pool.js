@@ -91,6 +91,7 @@ export function buildDbPoolOptions(config = databaseConfig) {
     connectionLimit: config.connectionLimit,
     queueLimit: 0,
     namedPlaceholders: true,
+    dateStrings: ["DATE"],
     enableKeepAlive: true,
     connectTimeout: config.connectTimeoutMs,
     ...(sslOptions ? { ssl: sslOptions } : {})

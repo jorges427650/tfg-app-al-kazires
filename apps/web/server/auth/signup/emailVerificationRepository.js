@@ -14,7 +14,7 @@
  * - apps/web/server/config/env.js
  * - apps/web/server/media/mediaStorage.js
  * - apps/web/server/media/imageReference.js
- * - apps/web/server/auth/shared/domainError.js
+ * - apps/web/server/shared/domainError.js
  * - apps/web/server/auth/session/repository.js
  * - apps/web/server/auth/authorization/bootstrapRepository.js
  *
@@ -29,7 +29,8 @@ import { ensureRuntimeDatabaseReady } from "../../db/runtimeSchemaValidation.js"
 import { appConfig } from "../../config/env.js";
 import { deleteManagedMediaFile, resolveManagedImageReference } from "../../media/mediaStorage.js";
 import { isImageDataUrl, isManagedImageReference, normalizeOptionalImageReference } from "../../media/imageReference.js";
-import { createDomainError } from "../shared/domainError.js";
+import { createDomainError } from "../../shared/domainError.js";
+import { notifyAdminUserCreated } from "../../notifications/domainNotifications.js";
 import { createSessionForUser } from "../session/repository.js";
 import {
   assignRolesToUser,
@@ -297,6 +298,7 @@ export async function verifySignupCodeAndCreateAccount({
   const connection = await getDbPool().getConnection();
   const createdImageReferences = [];
   const replacedImageReferences = [];
+  let createdUserNotificationPayload = null;
   let result;
 
   try {
@@ -453,6 +455,12 @@ export async function verifySignupCodeAndCreateAccount({
 
     await connection.commit();
 
+    createdUserNotificationPayload = {
+      userId,
+      fullName: verification.fullName,
+      email
+    };
+
     if (
       existingUser?.profilePhotoDataUrl &&
       existingUser.profilePhotoDataUrl !== nextProfilePhotoDataUrl &&
@@ -474,5 +482,6 @@ export async function verifySignupCodeAndCreateAccount({
   }
 
   await cleanupManagedMediaFiles(replacedImageReferences);
+  await notifyAdminUserCreated(createdUserNotificationPayload);
   return result;
 }

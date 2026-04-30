@@ -20,7 +20,7 @@
  * AKZ-DOC:END */
 export const SECTION_OPTIONS = [
   { value: "castores", label: "Castores" },
-  { value: "lobatos", label: "Lobatos" },
+  { value: "lobatos", label: "Manada" },
   { value: "scouts", label: "Scouts" },
   { value: "escultas", label: "Escultas" },
   { value: "rovers", label: "Rovers" },

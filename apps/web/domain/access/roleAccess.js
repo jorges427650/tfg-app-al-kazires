@@ -12,6 +12,8 @@
  *
  * Puntos de entrada / bloques principales:
  * - hasAnyRole()
+ * - canUseEventManagerActions()
+ * - canUseEventCreatorActions()
  * - ADMIN_PANEL_ROLE_CODES
  * - EVENT_MANAGER_ROLE_CODES
  * - GROUP_PANEL_ROLE_CODES
@@ -20,6 +22,7 @@
  * ------------------------------------------------------------------------------
  * AKZ-DOC:END */
 export const ADMIN_PANEL_ROLE_CODES = ["ADMIN"];
+export const EVENT_CREATOR_ROLE_CODES = ["ADMIN", "COORD_GRUPO", "COORD_SECCION"];
 export const EVENT_MANAGER_ROLE_CODES = ["ADMIN", "COORD_GRUPO"];
 export const GROUP_PANEL_ROLE_CODES = ["ADMIN", "COORD_GRUPO"];
 export const MERCH_MANAGER_ROLE_CODES = ["ADMIN", "MERCH"];
@@ -28,4 +31,12 @@ export const SECTION_PANEL_ROLE_CODES = ["ADMIN", "COORD_GRUPO", "COORD_SECCION"
 export function hasAnyRole(roleCodes, allowedRoles) {
   const normalizedRoleCodes = Array.isArray(roleCodes) ? roleCodes : [];
   return allowedRoles.some((roleCode) => normalizedRoleCodes.includes(roleCode));
+}
+
+export function canUseEventManagerActions(roleCodes, { isViewingAsUser = false } = {}) {
+  return !isViewingAsUser && hasAnyRole(roleCodes, EVENT_MANAGER_ROLE_CODES);
+}
+
+export function canUseEventCreatorActions(roleCodes, { isViewingAsUser = false } = {}) {
+  return !isViewingAsUser && hasAnyRole(roleCodes, EVENT_CREATOR_ROLE_CODES);
 }
